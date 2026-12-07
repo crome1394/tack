@@ -1,12 +1,10 @@
-<p align="center">
-  <img src="data/io.github.crome1394.Tack.svg" width="96" alt="Tack icon">
-</p>
+# Tack
 
-<h1 align="center">Tack</h1>
+<img src="data/io.github.crome1394.Tack.svg" width="96" align="right" alt="">
 
-<p align="center"><b>Mark up a screenshot. Pin it to your screen. Get back to work.</b></p>
+**Mark up a screenshot. Pin it to your screen. Get back to work.**
 
-<p align="center">
+<p>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.0-blue" alt="Version 0.1.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/rust-1.85%2B-orange?logo=rust" alt="Rust 1.85+">
