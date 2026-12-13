@@ -163,6 +163,12 @@ pub enum Command {
         #[arg(default_value = "editor", value_parser = ["editor", "capture", "ocr"])]
         page: String,
     },
+    /// Capture and OCR settings for other programs: get prints JSON, set
+    /// takes KEY VALUE pairs (e.g. capture.keys.pin P ocr.lang eng+deu)
+    Config {
+        #[command(subcommand)]
+        action: ConfigAction,
+    },
     /// The "Screenshot saved" toast for a file (used by capture)
     #[command(hide = true)]
     Toast { file: PathBuf },
@@ -174,6 +180,17 @@ pub enum Command {
         /// Top-left corner in screen pixels, e.g. 100,80 (default: centered)
         #[arg(long, value_parser = parse_point)]
         at: Option<(i32, i32)>,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum ConfigAction {
+    /// Print the capture and OCR settings as JSON
+    Get,
+    /// Check and write KEY VALUE pairs; nothing is written if one is refused
+    Set {
+        #[arg(num_args = 1.., value_name = "KEY VALUE")]
+        pairs: Vec<String>,
     },
 }
 

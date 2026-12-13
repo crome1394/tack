@@ -5,11 +5,13 @@
 //!   tack capture [smart|region|screen|last] [both|copy|save|edit|pin|text]
 //!   tack ocr [region|smart]                read a region's text and copy it
 //!   tack settings [editor|capture|ocr]     the settings window
+//!   tack config get | set KEY VALUE…       capture and OCR settings as JSON
 
 mod capture;
 mod cli;
 mod clipboard;
 mod config;
+mod config_cmd;
 mod editor;
 mod image_io;
 mod notify;
@@ -28,6 +30,10 @@ fn main() -> ExitCode {
         Some(cli::Command::Ocr { mode }) => capture::run(&cli, mode, cli::CaptureAction::Text),
         Some(cli::Command::Toast { ref file }) => capture::toast(file),
         Some(cli::Command::Settings { ref page }) => settings::run(&cli, page),
+        Some(cli::Command::Config { ref action }) => match action {
+            cli::ConfigAction::Get => config_cmd::get(&cli),
+            cli::ConfigAction::Set { pairs } => config_cmd::set(&cli, pairs),
+        },
         None => editor::run(&cli),
     }
 }

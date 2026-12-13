@@ -17,6 +17,9 @@ All notable changes to Tack. The format follows
 - `tack ocr` and a Text button in `tack capture`: read a region's text
   with tesseract, copy it, show its start in a toast, and optionally hand
   it to a program. Set in `[ocr]`.
+- `tack config get` (JSON) and `tack config set KEY VALUE…` for the
+  capture and OCR settings, checked like the settings window, for other
+  programs such as a desktop bar.
 - Settings window (gear icon in the header, `tack settings`, or **Tack
   Settings** in the app launcher) with Editor, Capture, and OCR pages:
   default color, size, and view; capture folder, file name, toast,

@@ -262,7 +262,7 @@ fn switch(active: bool) -> gtk::Switch {
 }
 
 /// A path shown with ~ for the home folder.
-fn tilde(path: &Path) -> String {
+pub(crate) fn tilde(path: &Path) -> String {
     let home = config::home();
     match path.strip_prefix(&home) {
         Ok(rest) if rest.as_os_str().is_empty() => "~".into(),

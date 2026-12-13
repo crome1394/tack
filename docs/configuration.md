@@ -75,6 +75,22 @@ All keys: `output-filename`, `copy-command`, `actions-on-enter`,
 `pin-save-dir`, `default-color`, `default-size`, `default-view`. Actions: `save-to-clipboard`, `save-to-file`,
 `save-to-file-as`, `copy-filepath-to-clipboard`, `pin`, `exit`.
 
+## From other programs
+
+`tack config get` prints the capture and OCR settings as JSON (missing
+keys show their defaults). `tack config set` takes `KEY VALUE` pairs,
+checks every one, and writes them like the settings window does; if one
+is refused it writes nothing and exits with status 2:
+
+```sh
+tack config set capture.keys.pin P ocr.lang eng+deu capture.adjust false
+```
+
+Keys: `capture.folder`, `capture.file-name`, `capture.notify`,
+`capture.adjust`, `capture.keys.{capture,copy,save,pin,edit,text,cancel}`,
+`ocr.lang`, `ocr.copy`, `ocr.notify`, `ocr.command`. The Quickshell bar's
+Capture tab uses these.
+
 ## Hyprland
 
 Float the editor, and give pins no border, shadow, or animation, on every
