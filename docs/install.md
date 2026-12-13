@@ -54,7 +54,9 @@ The same keys everywhere (`scripts/keybinds.sh list`):
   `~/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1/custom`
   (backed up to `custom.bak`). Print then opens Tack instead of the COSMIC
   screenshot tool. A key you already bound is left alone. Change them in
-  **Settings → Input Devices → Keyboard → Keyboard shortcuts**.
+  **Settings → Input Devices → Keyboard → Keyboard shortcuts**. If a
+  future COSMIC stores shortcuts in a newer format than v1, the installer
+  doesn't write the file and lists the commands to add there instead.
 - **Hyprland:** the installer prints the lines (Lua or `hyprland.conf`
   style) for you to paste into your config.
 - **Elsewhere:** bind the commands in your desktop's keyboard settings.

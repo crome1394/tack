@@ -5,13 +5,16 @@
 #   keybinds.sh hyprland TACK [lua|conf] print lines for a Hyprland config
 #   keybinds.sh cosmic-add FILE TACK     add the keys to COSMIC's custom shortcuts
 #   keybinds.sh cosmic-remove FILE       take them out again
+#   keybinds.sh cosmic-version           the shortcuts format COSMIC uses (v1, …)
 #
 # COSMIC keeps custom shortcuts in a RON map,
 # ~/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1/custom, where a
 # custom key replaces the default one (Print → the COSMIC screenshot tool).
 # Tack's entries sit between "// tack: begin" and "// tack: end" so they
 # can be removed. A key already in the file is left alone and reported.
-# The file is backed up to FILE.bak before a change.
+# The file is backed up to FILE.bak before a change. Only format v1 is
+# known: for a newer COSMIC the installer lists the keys instead of
+# writing a file COSMIC would not read.
 
 set -euo pipefail
 
@@ -107,7 +110,19 @@ cosmic_add() {
   ((${#skipped[@]} == 0)) || printf 'skipped %s\n' "${skipped[@]}"
 }
 
+# The newest vN folder of COSMIC's shortcut defaults (installed with
+# COSMIC, so it follows updates), else of the user's config, else v1.
+cosmic_version() {
+  local base=com.system76.CosmicSettings.Shortcuts dir v best=0
+  for dir in /usr/share/cosmic/"$base"/v* "${XDG_CONFIG_HOME:-$HOME/.config}"/cosmic/"$base"/v*; do
+    v=${dir##*/v}
+    [[ -d $dir && $v =~ ^[0-9]+$ ]] && ((v > best)) && best=$v
+  done
+  echo "v$((best > 0 ? best : 1))"
+}
+
 case ${1:-} in
+  cosmic-version) cosmic_version ;;
   list) printf '%s\n' "$KEYS" ;;
   hyprland) [[ $# -ge 2 ]] || die "hyprland TACK [lua|conf]"; hyprland "$2" "${3:-lua}" ;;
   cosmic-add) [[ $# -eq 3 ]] || die "cosmic-add FILE TACK"; cosmic_add "$2" "$3" ;;

@@ -30,7 +30,8 @@ UNINSTALL=0
 ASSUME_YES=0
 WANT_OCR=1
 WANT_KEYS=1
-COSMIC_KEYS="${XDG_CONFIG_HOME:-$HOME/.config}/cosmic/com.system76.CosmicSettings.Shortcuts/v1/custom"
+COSMIC_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/cosmic/com.system76.CosmicSettings.Shortcuts"
+COSMIC_KEYS="$COSMIC_DIR/v1/custom"
 
 RUST_MIN=1.93
 GTK_MIN=4.14
@@ -77,10 +78,12 @@ version_ge() { printf '%s\n%s\n' "$2" "$1" | sort -V -C; }
 if ((UNINSTALL)); then
   say "Removing Tack from $PREFIX"
   "${SUDO[@]}" make uninstall PREFIX="$PREFIX"
-  if [[ -f $COSMIC_KEYS ]] && grep -q '// tack: begin' "$COSMIC_KEYS"; then
-    say "Removing Tack's keys from COSMIC's shortcuts (backup: $COSMIC_KEYS.bak)"
-    scripts/keybinds.sh cosmic-remove "$COSMIC_KEYS"
-  fi
+  for f in "$COSMIC_DIR"/v*/custom; do
+    if [[ -f $f ]] && grep -q '// tack: begin' "$f"; then
+      say "Removing Tack's keys from COSMIC's shortcuts (backup: $f.bak)"
+      scripts/keybinds.sh cosmic-remove "$f"
+    fi
+  done
   exit 0
 fi
 
@@ -297,7 +300,12 @@ if ((WANT_KEYS)); then
     scripts/keybinds.sh list | while IFS='|' read -r mods key _ what; do
       printf '    %-20s %s\n' "${mods:+${mods// /+}+}$key" "$what"
     done
-    if ask "Add these to COSMIC's shortcuts (Print replaces COSMIC's screenshot tool)?"; then
+    cosmic_v=$(scripts/keybinds.sh cosmic-version)
+    if [[ $cosmic_v != v1 ]]; then
+      warn "This COSMIC keeps shortcuts in a newer format ($cosmic_v) than Tack knows (v1),"
+      warn "so add them in Settings > Input Devices > Keyboard > Keyboard shortcuts > Custom,"
+      warn "with commands like: $TACK_BIN capture smart both"
+    elif ask "Add these to COSMIC's shortcuts (Print replaces COSMIC's screenshot tool)?"; then
       scripts/keybinds.sh cosmic-add "$COSMIC_KEYS" "$TACK_BIN" | sed 's/^skipped /    already bound, left alone: /'
       echo "    Added. Change or remove them in Settings > Input Devices > Keyboard > Keyboard shortcuts."
     fi
