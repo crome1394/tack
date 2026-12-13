@@ -22,7 +22,7 @@ SUDO=()
 UNINSTALL=0
 ASSUME_YES=0
 
-RUST_MIN=1.85
+RUST_MIN=1.93
 GTK_MIN=4.14
 FONT_URL=https://github.com/ryanoasis/nerd-fonts/releases/latest/download/NerdFontsSymbolsOnly.tar.xz
 FONT_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/NerdFontsSymbolsOnly"
@@ -89,6 +89,21 @@ rust_ok() {
   version_ge "$(rustc --version | awk '{print $2}')" "$RUST_MIN"
 }
 gtk_ok() { have pkg-config && pkg-config --atleast-version="$GTK_MIN" gtk4 2>/dev/null; }
+layer_ok() { have pkg-config && pkg-config --exists gtk4-layer-shell-0 2>/dev/null; }
+
+# gtk4-layer-shell puts the capture overlay above every window. Ubuntu
+# 24.04 doesn't package it; there Tack is built without it and the
+# overlay is a fullscreen window instead.
+layer_available() {
+  case $FAMILY in
+    arch) return 0 ;;
+    apt)
+      local c
+      c=$(apt-cache policy libgtk4-layer-shell-dev 2>/dev/null | awk '/Candidate:/ {print $2}')
+      [[ -n $c && $c != "(none)" ]] ;;
+    *) return 1 ;;
+  esac
+}
 font_ok() {
   have fc-list || return 1
   # Read the list first: grep -q in a pipeline would trip pipefail.
@@ -106,9 +121,18 @@ have cc || needs+=(cc)
 have make || needs+=(make)
 have pkg-config || needs+=(pkgconf)
 gtk_ok || needs+=(gtk4)
+if ! layer_ok; then
+  if layer_available; then
+    needs+=(layer-shell)
+  else
+    export CARGO_FLAGS=--no-default-features
+    warn "gtk4-layer-shell isn't packaged here: the capture overlay will be a fullscreen window."
+  fi
+fi
 font_ok || needs+=(font)
 have wl-copy || wants+=(wl-clipboard)
 have notify-send || wants+=(notify)
+have grim || wants+=(grim)
 
 # The package for a need, or nothing when it doesn't come from the
 # package manager on this system.
@@ -118,23 +142,25 @@ package() {
     arch:cc) echo gcc ;;
     arch:pkgconf) echo pkgconf ;;
     arch:gtk4) echo gtk4 ;;
+    arch:layer-shell) echo gtk4-layer-shell ;;
     arch:font) echo ttf-nerd-fonts-symbols ;;
     arch:notify) echo libnotify ;;
     apt:rust) have curl || echo curl ;;      # for rustup
     apt:cc) echo build-essential ;;
     apt:pkgconf) echo pkg-config ;;
     apt:gtk4) echo libgtk-4-dev ;;
+    apt:layer-shell) echo libgtk4-layer-shell-dev ;;
     apt:font)
       have curl || echo curl
       have xz || echo xz-utils
       have fc-list || echo fontconfig ;;
     apt:notify) echo libnotify-bin ;;
-    *:make | *:wl-clipboard) echo "$1" ;;
+    *:make | *:wl-clipboard | *:grim) echo "$1" ;;
   esac
 }
 
 if ((${#wants[@]})); then
-  warn "Optional, not installed: ${wants[*]} (copy that outlives the app, notifications)"
+  warn "Optional, not installed: ${wants[*]} (copy that outlives the app, notifications, fast screen grabs)"
 fi
 
 if ((${#needs[@]} == 0)); then
@@ -212,6 +238,7 @@ else
   fi
 
   gtk_ok || die "GTK $GTK_MIN or newer (with headers) is still missing."
+  [[ -n ${CARGO_FLAGS:-} ]] || layer_ok || die "gtk4-layer-shell (with headers) is still missing."
   font_ok || die "the Symbols Nerd Font is still missing."
   have cc || die "a C compiler (cc) is still missing."
 fi
@@ -230,6 +257,7 @@ esac
 cat <<EOF
 
 Done. Try it:
+  tack capture                 select a region, then Enter saves and copies
   tack some-screenshot.png
   Right-click an image in your file manager > Open With > Tack
 

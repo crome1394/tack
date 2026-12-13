@@ -12,6 +12,10 @@ BINDIR  ?= $(PREFIX)/bin
 DATADIR ?= $(PREFIX)/share
 DESTDIR ?=
 CARGO   ?= cargo
+# Extra cargo flags. install.sh passes --no-default-features where
+# gtk4-layer-shell isn't packaged (Ubuntu 24.04): the capture overlay is
+# then a fullscreen window.
+CARGO_FLAGS ?=
 
 BIN     := target/release/tack
 SOURCES := Cargo.toml Cargo.lock $(shell find src -name '*.rs')
@@ -23,7 +27,7 @@ ICONS   := $(DESTDIR)$(DATADIR)/icons/hicolor/scalable/apps
 all: build
 
 build:
-	$(CARGO) build --release --locked
+	$(CARGO) build --release --locked $(CARGO_FLAGS)
 
 # Rebuilt when any source is newer, so `make install` never installs a
 # stale binary. Under sudo it refuses to build: cargo as root would leave
@@ -34,7 +38,7 @@ $(BIN): $(SOURCES)
 		echo "tack: the build is out of date. Run 'make' as yourself first." >&2; \
 		exit 1; \
 	fi
-	$(CARGO) build --release --locked
+	$(CARGO) build --release --locked $(CARGO_FLAGS)
 
 install: $(BIN)
 	install -Dm755 $(BIN) "$(DESTDIR)$(BINDIR)/tack"

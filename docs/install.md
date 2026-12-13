@@ -41,11 +41,13 @@ To install by hand instead of with the script:
 | | Arch-based | Ubuntu-based | |
 |---|---|---|---|
 | GTK 4.14+ | `gtk4` | `libgtk-4-dev` | required |
+| Layer shell (capture overlay above every window) | `gtk4-layer-shell` | `libgtk4-layer-shell-dev` (24.10+, e.g. Pop!_OS 26.04) | required where packaged |
 | C compiler, make, pkg-config | `base-devel` | `build-essential pkg-config` | to build |
-| Rust 1.85+ | `rust` | [rustup](https://rustup.rs) | to build |
+| Rust 1.93+ | `rust` | [rustup](https://rustup.rs) | to build |
 | Toolbar icons | `ttf-nerd-fonts-symbols` | [Symbols Nerd Font](https://github.com/ryanoasis/nerd-fonts/releases/latest) (`NerdFontsSymbolsOnly`) | required |
 | Clipboard that outlives the app | `wl-clipboard` | `wl-clipboard` | recommended |
 | Notifications | `libnotify` | `libnotify-bin` | optional |
+| Fast screen grabs for `tack capture` | `grim` | `grim` | recommended (else the screenshot portal) |
 | WebP images | `webp-pixbuf-loader` | `webp-pixbuf-loader` | optional |
 
 Ubuntu-based, in one go:

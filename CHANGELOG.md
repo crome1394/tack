@@ -7,6 +7,13 @@ All notable changes to Tack. The format follows
 ## [Unreleased]
 
 ### Added
+- `tack capture`: freezes the screen and lets you drag a region or click a
+  window (Hyprland), then adjust it (move, resize from edges and corners,
+  arrows nudge) before it is saved. A toolbar under the region and keys
+  (set in `[capture.keys]`) save + copy, copy, save, pin, or edit. The
+  "Screenshot saved" toast has Edit, Open, and Pin. Grabs with grim, else
+  the desktop's screenshot portal. The overlay is a layer surface where
+  gtk4-layer-shell is available, else a fullscreen window.
 - Settings window (gear icon in the header) for the default color, size,
   and whether images open at 1:1 or fit to the window. Saved to
   `config.toml` as `default-color`, `default-size`, and `default-view`.
@@ -14,6 +21,9 @@ All notable changes to Tack. The format follows
   Debian): it installs packages with apt, Rust with rustup, and the icon
   font from the Nerd Fonts releases, and stops early on releases whose
   GTK is too old. It also checks the Rust version and the C compiler.
+
+### Changed
+- Needs Rust 1.93 or newer and, where packaged, gtk4-layer-shell.
 
 ### Fixed
 - `make install` no longer installs a stale binary: it rebuilds when the

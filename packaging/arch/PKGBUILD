@@ -6,9 +6,10 @@ pkgdesc="Screenshot editor with flameshot-style screen pins for Wayland (satty-c
 arch=('x86_64' 'aarch64')
 url="https://github.com/crome1394/tack"
 license=('MIT')
-depends=('gtk4' 'gdk-pixbuf2' 'pango' 'cairo' 'ttf-nerd-fonts-symbols')
+depends=('gtk4' 'gtk4-layer-shell' 'gdk-pixbuf2' 'pango' 'cairo' 'ttf-nerd-fonts-symbols')
 makedepends=('cargo' 'git')
-optdepends=('wl-clipboard: keep copies after tack exits'
+optdepends=('grim: fast screen grabs for tack capture (else the screenshot portal)'
+            'wl-clipboard: keep copies after tack exits'
             'libnotify: save and copy notifications'
             'webp-pixbuf-loader: open WebP images'
             'hyprland: window rules and pin placement')

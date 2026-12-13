@@ -139,6 +139,21 @@ pub struct Cli {
 
 #[derive(Subcommand, Debug)]
 pub enum Command {
+    /// Take a screenshot: select a region on the frozen screen, adjust it,
+    /// then save, copy, pin, or edit it
+    Capture {
+        /// smart: drag a region or click a window; region: drag only;
+        /// window: same as smart; screen: the focused monitor at once;
+        /// last: open the newest capture in the editor
+        #[arg(value_enum, default_value = "smart")]
+        mode: CaptureMode,
+        /// What Enter and the main button do (the toolbar offers the rest)
+        #[arg(value_enum, default_value = "both")]
+        action: CaptureAction,
+    },
+    /// The "Screenshot saved" toast for a file (used by capture)
+    #[command(hide = true)]
+    Toast { file: PathBuf },
     /// Pin images to the screen: 1:1, no border, above every window
     Pin {
         /// Images to pin
@@ -148,6 +163,31 @@ pub enum Command {
         #[arg(long, value_parser = parse_point)]
         at: Option<(i32, i32)>,
     },
+}
+
+#[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum CaptureMode {
+    #[default]
+    Smart,
+    Region,
+    Window,
+    Screen,
+    Last,
+}
+
+#[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum CaptureAction {
+    /// Save to the folder, copy, and show the toast
+    #[default]
+    Both,
+    /// Copy only
+    Copy,
+    /// Save, with the toast
+    Save,
+    /// Save, then open it in the editor
+    Edit,
+    /// Pin it where it was; no file is kept
+    Pin,
 }
 
 #[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]

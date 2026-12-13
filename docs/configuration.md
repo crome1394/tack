@@ -31,7 +31,27 @@ default-view = "actual"
 
 [colors]
 palette = ["#ef4444", "#f97316", "#facc15", "#22c55e", "#3b82f6", "#a855f7", "#ffffff", "#000000"]
+
+[capture]
+folder = "~/Pictures/Screenshots"        # default: your Pictures folder
+file-name = "screenshot-%Y-%m-%d_%H-%M-%S.png"
+notify = true                            # the "Screenshot saved" toast
+adjust = true                            # false: capture when the drag ends
+
+[capture.keys]
+capture = "Return"                       # the command's action
+copy = "Ctrl+C"
+save = "Ctrl+S"
+pin = "Ctrl+P"
+edit = "Ctrl+E"
+cancel = "Escape"
 ```
+
+Capture keys are a letter, digit, F1–F12, or Return, Enter, Space, Tab,
+Backspace, Escape, Delete, Insert, Home, End, after up to three of Ctrl,
+Shift, Alt, Super. A key that isn't understood falls back to its default.
+Capture settings missing here are read from `~/.config/hypr/capture.conf`
+when it exists (the older Quickshell capture script).
 
 All keys: `output-filename`, `copy-command`, `actions-on-enter`,
 `actions-on-escape`, `actions-on-right-click`, `early-exit`,
@@ -55,3 +75,6 @@ hl.window_rule({ name = "Tack pins", match = { class = "^(io\\.github\\.crome139
 ```
 
 `tack pin --at X,Y` places a pin through `hyprctl`.
+
+The capture overlay is a layer surface (namespace `tack-capture`), so it
+needs no window rule.

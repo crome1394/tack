@@ -27,6 +27,7 @@ command line, so it drops into the capture script you already have.
 
 | | |
 |---|---|
+| **Capture** | `tack capture` freezes the screen; drag a region or click a window, then adjust it before saving. Save, copy, pin, or edit from a toolbar or keys. |
 | **Screen pins** | The image at 1:1, with no border or window chrome. Drag, scroll to fade, close with your usual keybind. Pins stay open after the editor closes. |
 | **Markup tools** | Arrow, line, rectangle, ellipse, pen, highlighter, text, numbered steps, pixelate, blur, and crop. Undo, redo, and zoom. |
 | **Color ring** | Middle-click for your palette in a ring around the pointer, plus a full color picker. |
@@ -40,7 +41,7 @@ command line, so it drops into the capture script you already have.
 git clone https://github.com/crome1394/tack.git && cd tack
 ./install.sh                           # to ~/.local, no root needed
 
-grim -g "$(slurp)" - | tack -f -       # capture and edit
+tack capture                           # select, adjust, Enter: save + copy
 tack pin shot.png                      # pin to the screen
 ```
 

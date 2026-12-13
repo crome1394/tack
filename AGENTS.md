@@ -24,6 +24,11 @@ Goals, in priority order:
 - `src/editor/prefs.rs`: the settings window (default color, size, view).
   It writes `[general]` keys with `config::save_defaults`, keeping the
   rest of the file as it is.
+- `src/capture/`: `tack capture`. `grab.rs` grabs the screen (grim, else
+  the screenshot portal); `select.rs` is the region geometry; `keys.rs`
+  parses overlay keys; `overlay.rs` is the overlay (layer shell when the
+  `layer-shell` feature is on); `hypr.rs` asks hyprctl for windows;
+  `mod.rs` runs the actions and the toast (`tack toast FILE`).
 - `src/pin.rs`: the pin service. Pins are normal borderless windows (a
   Hyprland window rule floats them). One process holds every pin and exits
   when the last one closes. A second `tack pin` hands its files to the

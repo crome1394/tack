@@ -21,7 +21,24 @@
 //!
 //! [colors]
 //! palette = ["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7", "#ffffff", "#000000"]
+//!
+//! [capture]                     # tack capture
+//! folder = "~/Pictures/Screenshots"   # default: your Pictures folder
+//! file-name = "screenshot-%Y-%m-%d_%H-%M-%S.png"
+//! notify = true                 # the "Screenshot saved" toast
+//! adjust = true                 # false: capture as soon as the drag ends
+//!
+//! [capture.keys]                # keys in the selection overlay
+//! capture = "Return"            # does the command's action
+//! copy = "Ctrl+C"
+//! save = "Ctrl+S"
+//! pin = "Ctrl+P"
+//! edit = "Ctrl+E"
+//! cancel = "Escape"
 //! ```
+//!
+//! Capture keys missing from `[capture]` are read from the older
+//! `~/.config/hypr/capture.conf` when it is there.
 
 use crate::cli::{Action, Cli, EarlyExit};
 use serde::Deserialize;
@@ -84,11 +101,70 @@ struct Colors {
 }
 
 #[derive(Deserialize, Default, Debug)]
+#[serde(rename_all = "kebab-case", default)]
+struct CaptureFile {
+    folder: Option<String>,
+    file_name: Option<String>,
+    notify: Option<bool>,
+    adjust: Option<bool>,
+    keys: CaptureKeysFile,
+}
+
+#[derive(Deserialize, Default, Debug)]
+#[serde(default)]
+struct CaptureKeysFile {
+    capture: Option<String>,
+    copy: Option<String>,
+    save: Option<String>,
+    pin: Option<String>,
+    edit: Option<String>,
+    cancel: Option<String>,
+}
+
+#[derive(Deserialize, Default, Debug)]
 #[serde(default)]
 struct File {
     general: General,
     colors: Colors,
+    capture: CaptureFile,
 }
+
+/// Keys in the capture overlay, as written (checked when the overlay opens).
+#[derive(Clone, Debug, PartialEq)]
+pub struct CaptureKeys {
+    pub capture: String,
+    pub copy: String,
+    pub save: String,
+    pub pin: String,
+    pub edit: String,
+    pub cancel: String,
+}
+
+impl Default for CaptureKeys {
+    fn default() -> Self {
+        CaptureKeys {
+            capture: "Return".into(),
+            copy: "Ctrl+C".into(),
+            save: "Ctrl+S".into(),
+            pin: "Ctrl+P".into(),
+            edit: "Ctrl+E".into(),
+            cancel: "Escape".into(),
+        }
+    }
+}
+
+/// `tack capture` settings.
+#[derive(Clone, Debug)]
+pub struct Capture {
+    pub folder: PathBuf,
+    /// strftime codes work; a name with a / is refused.
+    pub file_name: String,
+    pub notify: bool,
+    pub adjust: bool,
+    pub keys: CaptureKeys,
+}
+
+pub const CAPTURE_FILE_NAME: &str = "screenshot-%Y-%m-%d_%H-%M-%S.png";
 
 /// Everything the editor needs, flags over config over defaults.
 #[derive(Clone, Debug)]
@@ -342,6 +418,76 @@ fn set_general_keys(text: &str, pairs: &[(&str, String)]) -> String {
     out
 }
 
+/// The XDG Pictures folder, else ~/Pictures.
+pub fn pictures_dir() -> PathBuf {
+    gtk::glib::user_special_dir(gtk::glib::UserDirectory::Pictures)
+        .filter(|p| p.is_absolute())
+        .unwrap_or_else(|| home().join("Pictures"))
+}
+
+/// key=value lines of the older capture.conf. Never run, only read.
+fn read_legacy_capture() -> Vec<(String, String)> {
+    let path = std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .unwrap_or_else(|| home().join(".config"))
+        .join("hypr/capture.conf");
+    std::fs::read_to_string(path)
+        .unwrap_or_default()
+        .lines()
+        .filter(|l| !l.trim_start().starts_with('#'))
+        .filter_map(|l| l.split_once('='))
+        .map(|(k, v)| (k.trim().to_string(), v.trim().to_string()))
+        .collect()
+}
+
+/// `[capture]` over capture.conf over defaults.
+pub fn capture(path: &Path) -> Capture {
+    let file = read_file(path).unwrap_or_else(|e| {
+        eprintln!("tack: ignoring config: {e}");
+        File::default()
+    });
+    capture_from(file.capture, &read_legacy_capture())
+}
+
+fn capture_from(c: CaptureFile, legacy: &[(String, String)]) -> Capture {
+    let old = |key: &str| {
+        legacy
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v.clone())
+            .filter(|v| !v.is_empty())
+    };
+    let flag = |key: &str| old(key).map(|v| v != "0");
+    let d = CaptureKeys::default();
+    let k = c.keys;
+    let pick = |new: Option<String>, old_key: &str, def: String| {
+        new.or_else(|| old(old_key)).unwrap_or(def)
+    };
+    Capture {
+        folder: c
+            .folder
+            .or_else(|| old("screenshot_dir"))
+            .map(|p| expand_tilde(&p))
+            .filter(|p| p.is_absolute())
+            .unwrap_or_else(pictures_dir),
+        file_name: c
+            .file_name
+            .filter(|n| !n.trim().is_empty() && !n.contains('/'))
+            .unwrap_or_else(|| CAPTURE_FILE_NAME.into()),
+        notify: c.notify.or(flag("screenshot_notify")).unwrap_or(true),
+        adjust: c.adjust.or(flag("screenshot_adjust")).unwrap_or(true),
+        keys: CaptureKeys {
+            capture: pick(k.capture, "screenshot_key_default", d.capture),
+            copy: pick(k.copy, "screenshot_key_copy", d.copy),
+            save: pick(k.save, "screenshot_key_save", d.save),
+            pin: pick(k.pin, "screenshot_key_pin", d.pin),
+            edit: k.edit.unwrap_or(d.edit),
+            cancel: pick(k.cancel, "screenshot_key_cancel", d.cancel),
+        },
+    }
+}
+
 /// Folder the pin menu's Save writes to.
 pub fn pin_save_dir() -> PathBuf {
     let file = read_file(&config_dir().join("config.toml")).unwrap_or_default();
@@ -381,6 +527,32 @@ mod tests {
         .unwrap();
         assert_eq!(f.general.default_view, Some(StartView::Fit));
         assert_eq!(f.general.default_size, Some(9.0));
+    }
+
+    #[test]
+    fn capture_reads_its_table_then_capture_conf() {
+        let f: File = toml::from_str(
+            "[capture]\nfolder = \"/shots\"\nadjust = false\n[capture.keys]\ncopy = \"C\"\n",
+        )
+        .unwrap();
+        let legacy = vec![
+            ("screenshot_dir".to_string(), "/old".to_string()),
+            ("screenshot_notify".to_string(), "0".to_string()),
+            ("screenshot_key_copy".to_string(), "Ctrl+X".to_string()),
+            ("screenshot_key_pin".to_string(), "P".to_string()),
+        ];
+        let c = capture_from(f.capture, &legacy);
+        assert_eq!(c.folder, PathBuf::from("/shots"));
+        assert!(!c.adjust);
+        assert!(!c.notify);
+        assert_eq!(c.keys.copy, "C");
+        assert_eq!(c.keys.pin, "P");
+        assert_eq!(c.keys.save, "Ctrl+S");
+        assert_eq!(c.file_name, CAPTURE_FILE_NAME);
+
+        let c = capture_from(CaptureFile::default(), &[]);
+        assert!(c.adjust && c.notify);
+        assert_eq!(c.keys, CaptureKeys::default());
     }
 
     #[test]
