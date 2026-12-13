@@ -45,13 +45,24 @@ impl Shot {
 /// TACK_GRAB=portal skips grim, to try the portal on a wlroots desktop.
 pub fn grab(layout: Rect) -> Result<Shot, String> {
     let portal_only = std::env::var("TACK_GRAB").is_ok_and(|v| v == "portal");
-    let surface = match if portal_only {
-        Err("skipped".into())
+    let t = Instant::now();
+    let grimmed = if portal_only {
+        Err("skipped (TACK_GRAB=portal)".to_string())
     } else {
         grim()
-    } {
-        Ok(s) => s,
-        Err(grim_err) => portal().map_err(|e| format!("{grim_err}; screenshot portal: {e}"))?,
+    };
+    let surface = match grimmed {
+        Ok(s) => {
+            debug(&format!("grim: {} ms", t.elapsed().as_millis()));
+            s
+        }
+        Err(grim_err) => {
+            debug(&format!(
+                "grim failed in {} ms: {grim_err}",
+                t.elapsed().as_millis()
+            ));
+            portal().map_err(|e| format!("{grim_err}; screenshot portal: {e}"))?
+        }
     };
     let scale = if layout.w > 0.0 {
         surface.width() as f64 / layout.w
@@ -151,6 +162,7 @@ fn portal() -> Result<ImageSurface, String> {
     let unique = conn.unique_name().ok_or("no D-Bus name")?;
     let sender = unique.trim_start_matches(':').replace('.', "_");
     let token = format!("tack{}", std::process::id());
+    let t = Instant::now();
     let handle = format!("/org/freedesktop/portal/desktop/request/{sender}/{token}");
 
     let answer: Rc<RefCell<Option<Result<String, String>>>> = Rc::new(RefCell::new(None));
@@ -202,14 +214,31 @@ fn portal() -> Result<ImageSurface, String> {
             std::thread::sleep(Duration::from_millis(5));
         }
     }
+    debug(&format!(
+        "portal answered in {} ms",
+        t.elapsed().as_millis()
+    ));
     let uri = answer.borrow_mut().take().unwrap()?;
     let file = gio::File::for_uri(&uri);
     let path = file
         .path()
         .ok_or("the portal's image is not a local file")?;
+    let t = Instant::now();
     let pixbuf = gtk::gdk_pixbuf::Pixbuf::from_file(&path).map_err(|e| e.to_string());
     let _ = std::fs::remove_file(&path);
-    crate::image_io::pixbuf_to_surface(&pixbuf?)
+    let surface = crate::image_io::pixbuf_to_surface(&pixbuf?);
+    debug(&format!(
+        "read the portal's image in {} ms",
+        t.elapsed().as_millis()
+    ));
+    surface
+}
+
+/// TACK_DEBUG=1: timings and choices on stderr, for "why is it slow".
+pub fn debug(msg: &str) {
+    if std::env::var_os("TACK_DEBUG").is_some() {
+        eprintln!("tack: {msg}");
+    }
 }
 
 /// Screenshot(s parent_window, a{sv} options). The options dict must go
