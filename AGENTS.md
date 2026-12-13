@@ -21,9 +21,10 @@ Goals, in priority order:
   `state.rs` applies tools, input, and the view; `toolbar.rs` builds the controls;
   `actions.rs` copies, saves, and pins; `mod.rs` builds the window.
 - `src/editor/ring.rs`: the middle-click color ring.
-- `src/editor/prefs.rs`: the settings window (default color, size, view).
-  It writes `[general]` keys with `config::save_defaults`, keeping the
-  rest of the file as it is.
+- `src/settings/`: the settings window (`tack settings`, or the editor's
+  gear). One file per page (`general.rs`, `capture.rs`, `ocr.rs`) and
+  `keybutton.rs` for recording keys. Save writes keys with
+  `config::set_keys`, keeping the rest of the file as it is.
 - `src/capture/`: `tack capture`. `grab.rs` grabs the screen (grim, else
   the screenshot portal); `select.rs` is the region geometry; `keys.rs`
   parses overlay keys; `overlay.rs` is the overlay (layer shell when the

@@ -4,6 +4,7 @@
 //!   tack pin shot.png [more.png…]          pin images to the screen
 //!   tack capture [smart|region|screen|last] [both|copy|save|edit|pin|text]
 //!   tack ocr [region|smart]                read a region's text and copy it
+//!   tack settings [editor|capture|ocr]     the settings window
 
 mod capture;
 mod cli;
@@ -14,6 +15,7 @@ mod image_io;
 mod notify;
 mod pin;
 mod runtime;
+mod settings;
 
 use clap::Parser;
 use std::process::ExitCode;
@@ -25,6 +27,7 @@ fn main() -> ExitCode {
         Some(cli::Command::Capture { mode, action }) => capture::run(&cli, mode, action),
         Some(cli::Command::Ocr { mode }) => capture::run(&cli, mode, cli::CaptureAction::Text),
         Some(cli::Command::Toast { ref file }) => capture::toast(file),
+        Some(cli::Command::Settings { ref page }) => settings::run(&cli, page),
         None => editor::run(&cli),
     }
 }

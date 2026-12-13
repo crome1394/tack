@@ -47,7 +47,7 @@ Nothing runs in the background when no editor or pin is open.
 | `editor/effects.rs` | Pixelate and blur, rendered once when a drag ends. |
 | `editor/toolbar.rs` | The bar under the image. Sends `Request`s; `sync` mirrors the editor. |
 | `editor/ring.rs` | The middle-click color ring. |
-| `editor/prefs.rs` | The settings window: default color, size, and view. |
+| `settings/` | The settings window: Editor, Capture, and OCR pages. `tack settings` opens it alone. Save writes each table with `config::set_keys`. |
 | `editor/actions.rs` | Copy, save, save as, pin, exit, and satty's early-exit rules. |
 
 ## How the editor works
@@ -70,10 +70,11 @@ Nothing runs in the background when no editor or pin is open.
 
 Flags win over the config file, which wins over built-in defaults. A
 broken config file is reported on stderr and ignored, so the editor still
-opens. The settings window writes only its three keys (`default-color`,
-`default-size`, `default-view`) into `[general]`, line by line, so your
-comments and other keys stay as they are. It checks that the result still
-parses before it writes.
+opens. The settings window writes only the keys of its pages
+(`[general]` defaults, `[capture]`, `[capture.keys]`, `[ocr]`), line by
+line, so your comments and other keys stay as they are. It checks that
+the result still parses before it writes. Capture and OCR keys missing
+from the file are read from the older `~/.config/hypr/capture.conf`.
 
 ## Pins
 

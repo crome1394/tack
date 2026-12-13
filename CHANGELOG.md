@@ -17,9 +17,11 @@ All notable changes to Tack. The format follows
 - `tack ocr` and a Text button in `tack capture`: read a region's text
   with tesseract, copy it, show its start in a toast, and optionally hand
   it to a program. Set in `[ocr]`.
-- Settings window (gear icon in the header) for the default color, size,
-  and whether images open at 1:1 or fit to the window. Saved to
-  `config.toml` as `default-color`, `default-size`, and `default-view`.
+- Settings window (gear icon in the header, `tack settings`, or **Tack
+  Settings** in the app launcher) with Editor, Capture, and OCR pages:
+  default color, size, and view; capture folder, file name, toast,
+  adjusting, and overlay keys (recorded by pressing them); OCR languages,
+  copying, toast, and program. Saved to `config.toml` line by line.
 - `install.sh` supports Ubuntu-based systems (Ubuntu, Pop!_OS, Mint,
   Debian): it installs packages with apt, Rust with rustup, and the icon
   font from the Nerd Fonts releases, and stops early on releases whose

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Tack Settings
+Comment=Screenshot folder, capture keys, and OCR languages for Tack
+Exec="@BINDIR@/tack" settings capture
+Icon=io.github.crome1394.Tack
+Terminal=false
+StartupNotify=true
+Categories=Settings;Graphics;
+Keywords=screenshot;capture;ocr;keys;settings;

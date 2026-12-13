@@ -3,7 +3,6 @@
 pub mod actions;
 pub mod doc;
 pub mod effects;
-pub mod prefs;
 pub mod ring;
 pub mod shapes;
 pub mod state;
@@ -252,7 +251,12 @@ fn build(app: &gtk::Application, editor: Editor) {
                     refresh();
                 })
             };
-            prefs::open(&window, &editor, apply);
+            let path = editor.borrow().settings.config_path.clone();
+            let hook = crate::settings::EditorHook {
+                editor: editor.clone(),
+                apply,
+            };
+            crate::settings::open(Some(window.upcast_ref()), None, &path, Some(hook), "editor");
         }
     };
     layout.append(&header(&window, on_settings));

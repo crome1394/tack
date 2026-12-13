@@ -31,7 +31,7 @@ command line, so it drops into the capture script you already have.
 | **Screen pins** | The image at 1:1, with no border or window chrome. Drag, scroll to fade, close with your usual keybind. Pins stay open after the editor closes. |
 | **Markup tools** | Arrow, line, rectangle, ellipse, pen, highlighter, text, numbered steps, pixelate, blur, and crop. Undo, redo, and zoom. |
 | **Color ring** | Middle-click for your palette in a ring around the pointer, plus a full color picker. |
-| **Settings** | A gear in the header sets the default color, size, and whether images open at 1:1 or fit to the window. |
+| **Settings** | A settings window (the gear, `tack settings`, or Tack Settings in your launcher) for the editor defaults, capture folder and keys, and OCR languages. |
 | **Satty-compatible** | Swap `satty` for `tack` and keep your flags. |
 | **Lean** | A 1.4 MB binary that opens instantly. Nothing runs when no editor or pin is open. |
 

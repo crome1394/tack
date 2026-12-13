@@ -392,49 +392,55 @@ impl Settings {
     }
 }
 
-/// The defaults the settings window changes.
-pub struct Defaults {
-    pub color: String,
-    pub size: f64,
-    pub view: StartView,
+/// A value as TOML writes it: strings quoted and escaped.
+pub fn toml_string(s: &str) -> String {
+    toml::Value::String(s.to_string()).to_string()
 }
 
-/// Writes the defaults into `[general]` of the config file, keeping every
-/// other line (comments too) as it is. The write is atomic.
-pub fn save_defaults(path: &Path, d: &Defaults) -> Result<(), String> {
+/// Sets `key = value` lines in one table of the config file (values
+/// already in TOML form), keeping every other line, and writes it
+/// atomically. The result must parse, or nothing is written.
+pub fn set_keys(path: &Path, table: &str, pairs: &[(&str, String)]) -> Result<(), String> {
     let text = match std::fs::read_to_string(path) {
         Ok(t) => t,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(format!("{}: {e}", path.display())),
     };
-    let text = set_general_keys(
-        &text,
-        &[
-            ("default-color", format!("\"{}\"", d.color)),
-            ("default-size", format!("{}", d.size.round() as i64)),
-            ("default-view", format!("\"{}\"", d.view.key())),
-        ],
-    );
-    // Never write a file we can't read back.
+    let text = set_table_keys(&text, table, pairs);
     toml::from_str::<File>(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    }
     crate::image_io::write_atomic(path, text.as_bytes())
 }
 
-/// Sets `key = value` lines in `[general]`: replaces a key that is there,
-/// adds one that isn't, and adds the table if the file has none.
-fn set_general_keys(text: &str, pairs: &[(&str, String)]) -> String {
+/// Sets `key = value` lines in `[table]`: replaces a key that is there,
+/// adds one that isn't, and adds the table if the file has none
+/// (`[general]` first, any other at the end).
+fn set_table_keys(text: &str, table: &str, pairs: &[(&str, String)]) -> String {
     let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
     let header = |l: &str| l.trim_start().starts_with('[');
-    let start = match lines.iter().position(|l| l.trim() == "[general]") {
+    let title = format!("[{table}]");
+    let start = match lines.iter().position(|l| l.trim() == title) {
         Some(i) => i,
-        None => {
-            // A new table goes first, so keys above any other table stay put.
+        None if table == "general" => {
+            // A new [general] goes first, so keys above any other table stay put.
             let at = lines.iter().position(|l| header(l)).unwrap_or(lines.len());
-            lines.insert(at, "[general]".into());
+            lines.insert(at, title);
             if at < lines.len() - 1 {
                 lines.insert(at + 1, String::new());
             }
             at
+        }
+        None => {
+            while lines.last().is_some_and(|l| l.trim().is_empty()) {
+                lines.pop();
+            }
+            if !lines.is_empty() {
+                lines.push(String::new());
+            }
+            lines.push(title);
+            lines.len() - 1
         }
     };
     for (key, value) in pairs {
@@ -660,29 +666,43 @@ mod tests {
     }
 
     #[test]
+    fn other_tables_are_added_at_the_end() {
+        let text = "[general]\ndefault-size = 2\n\n";
+        let out = set_table_keys(text, "capture.keys", &[("copy", toml_string("Ctrl+C"))]);
+        assert_eq!(
+            out,
+            "[general]\ndefault-size = 2\n\n[capture.keys]\ncopy = \"Ctrl+C\"\n"
+        );
+        let out = set_table_keys(&out, "capture.keys", &[("copy", toml_string("C"))]);
+        assert!(out.ends_with("[capture.keys]\ncopy = \"C\"\n"));
+        let v: toml::Value = toml::from_str(&format!("k = {}", toml_string("a\"b'c"))).unwrap();
+        assert_eq!(v["k"].as_str(), Some("a\"b'c"));
+    }
+
+    #[test]
     fn general_keys_are_set_in_place() {
         let pairs = [("default-size", "7".to_string())];
         // Empty file: the table is made.
         assert_eq!(
-            set_general_keys("", &pairs),
+            set_table_keys("", "general", &pairs),
             "[general]\ndefault-size = 7\n"
         );
         // A key that is there is replaced; comments and other tables stay.
         let text = "# mine\n[general]\ndefault-size = 2 # old\ncopy-command = \"wl-copy\"\n\n[colors]\npalette = []\n";
         assert_eq!(
-            set_general_keys(text, &pairs),
+            set_table_keys(text, "general", &pairs),
             "# mine\n[general]\ndefault-size = 7\ncopy-command = \"wl-copy\"\n\n[colors]\npalette = []\n"
         );
         // A missing key goes at the end of [general], not into [colors].
         let text = "[general]\ncopy-command = \"wl-copy\"\n\n[colors]\npalette = []\n";
         assert_eq!(
-            set_general_keys(text, &pairs),
+            set_table_keys(text, "general", &pairs),
             "[general]\ncopy-command = \"wl-copy\"\ndefault-size = 7\n\n[colors]\npalette = []\n"
         );
         // No [general] yet: it goes before the first table.
         let text = "[colors]\npalette = []\n";
         assert_eq!(
-            set_general_keys(text, &pairs),
+            set_table_keys(text, "general", &pairs),
             "[general]\ndefault-size = 7\n\n[colors]\npalette = []\n"
         );
     }

@@ -4,16 +4,18 @@ Optional settings live in `~/.config/tack/config.toml`; command-line flags win.
 
 ## Settings window
 
-Click the gear in the editor's header to set:
+Click the gear in the editor's header, run `tack settings [editor|capture|ocr]`,
+or open **Tack Settings** from your app launcher. Three pages:
 
-| Setting | Config key | Values |
+| Page | Sets | Config keys |
 |---|---|---|
-| Default color | `default-color` | `"#rrggbb"` or `"#rrggbbaa"`. Without it, the first palette color. |
-| Default size | `default-size` | 1 to 40 (default 4) |
-| Open images at | `default-view` | `"actual"` (1:1, default) or `"fit"` (fit to window) |
+| Editor | Default color, size, and whether images open at 1:1 or fit | `[general]` `default-color`, `default-size`, `default-view` |
+| Capture | Save folder, file name, the toast, adjusting the region, and the overlay keys (click a key, then press the new one) | `[capture]`, `[capture.keys]` |
+| OCR | Languages (from `tesseract --list-langs`), copying, the toast, and a program for the text | `[ocr]` |
 
-Save writes these keys into `[general]` and leaves the rest of the file as
-it is. They also apply to the open editor right away.
+Save checks every page, then writes only those keys, line by line, and
+leaves the rest of the file (comments too) as it is. Editor settings also
+apply to the open editor right away.
 
 ## Config file
 

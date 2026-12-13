@@ -44,7 +44,8 @@ install: $(BIN)
 	install -Dm755 $(BIN) "$(DESTDIR)$(BINDIR)/tack"
 	install -d "$(APPS)" "$(ICONS)"
 	sed 's|@BINDIR@|$(BINDIR)|' data/$(APP_ID).desktop.in > "$(APPS)/$(APP_ID).desktop"
-	chmod 644 "$(APPS)/$(APP_ID).desktop"
+	sed 's|@BINDIR@|$(BINDIR)|' data/$(APP_ID).Settings.desktop.in > "$(APPS)/$(APP_ID).Settings.desktop"
+	chmod 644 "$(APPS)/$(APP_ID).desktop" "$(APPS)/$(APP_ID).Settings.desktop"
 	install -Dm644 data/$(APP_ID).svg "$(ICONS)/$(APP_ID).svg"
 	@if [ -z "$(DESTDIR)" ]; then \
 		update-desktop-database "$(APPS)" 2>/dev/null || true; \
@@ -53,7 +54,7 @@ install: $(BIN)
 	@echo "Installed tack to $(BINDIR). Right-click an image > Open With > Tack."
 
 uninstall:
-	rm -f "$(DESTDIR)$(BINDIR)/tack" "$(APPS)/$(APP_ID).desktop" "$(ICONS)/$(APP_ID).svg"
+	rm -f "$(DESTDIR)$(BINDIR)/tack" "$(APPS)/$(APP_ID).desktop" "$(APPS)/$(APP_ID).Settings.desktop" "$(ICONS)/$(APP_ID).svg"
 	@if [ -z "$(DESTDIR)" ]; then update-desktop-database "$(APPS)" 2>/dev/null || true; fi
 
 check:

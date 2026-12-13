@@ -157,6 +157,12 @@ pub enum Command {
         #[arg(value_enum, default_value = "region")]
         mode: CaptureMode,
     },
+    /// The settings window: editor, capture, and OCR
+    Settings {
+        /// The page to show first
+        #[arg(default_value = "editor", value_parser = ["editor", "capture", "ocr"])]
+        page: String,
+    },
     /// The "Screenshot saved" toast for a file (used by capture)
     #[command(hide = true)]
     Toast { file: PathBuf },

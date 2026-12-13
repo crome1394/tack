@@ -14,7 +14,7 @@
 
 mod grab;
 mod hypr;
-mod keys;
+pub(crate) mod keys;
 mod ocr;
 mod overlay;
 mod select;
