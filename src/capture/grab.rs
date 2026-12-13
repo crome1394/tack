@@ -42,8 +42,14 @@ impl Shot {
 }
 
 /// Grabs the desktop. `layout` is the logical box around every monitor.
+/// TACK_GRAB=portal skips grim, to try the portal on a wlroots desktop.
 pub fn grab(layout: Rect) -> Result<Shot, String> {
-    let surface = match grim() {
+    let portal_only = std::env::var("TACK_GRAB").is_ok_and(|v| v == "portal");
+    let surface = match if portal_only {
+        Err("skipped".into())
+    } else {
+        grim()
+    } {
         Ok(s) => s,
         Err(grim_err) => portal().map_err(|e| format!("{grim_err}; screenshot portal: {e}"))?,
     };
@@ -171,15 +177,12 @@ fn portal() -> Result<ImageSurface, String> {
         )
     };
 
-    let options = glib::VariantDict::new(None);
-    options.insert("handle_token", &token);
-    options.insert("interactive", false);
     conn.call_sync(
         Some("org.freedesktop.portal.Desktop"),
         "/org/freedesktop/portal/desktop",
         "org.freedesktop.portal.Screenshot",
         "Screenshot",
-        Some(&("", options.end()).to_variant()),
+        Some(&screenshot_args(&token)),
         None,
         gio::DBusCallFlags::NONE,
         30_000,
@@ -209,9 +212,24 @@ fn portal() -> Result<ImageSurface, String> {
     crate::image_io::pixbuf_to_surface(&pixbuf?)
 }
 
+/// Screenshot(s parent_window, a{sv} options). The options dict must go
+/// in as itself: wrapping it with to_variant() makes it a "v", which the
+/// portal refuses.
+fn screenshot_args(token: &str) -> glib::Variant {
+    let options = glib::VariantDict::new(None);
+    options.insert("handle_token", token);
+    options.insert("interactive", false);
+    glib::Variant::tuple_from_iter(["".to_variant(), options.end()])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn portal_args_have_the_portal_type() {
+        assert_eq!(screenshot_args("t").type_().as_str(), "(sa{sv})");
+    }
 
     #[test]
     fn ppm_parses() {
