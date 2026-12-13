@@ -165,14 +165,17 @@ fn portal() -> Result<ImageSurface, String> {
     let t = Instant::now();
     let handle = format!("/org/freedesktop/portal/desktop/request/{sender}/{token}");
 
-    let answer: Rc<RefCell<Option<Result<String, String>>>> = Rc::new(RefCell::new(None));
+    // Every Response, by request path. The path is normally `handle`, but
+    // a portal may name another in its reply (older ones always did), and
+    // the answer can come before the reply, so keep them all.
+    let answers: Rc<RefCell<Vec<Answer>>> = Rc::default();
     let _sub = {
-        let answer = answer.clone();
+        let answers = answers.clone();
         conn.subscribe_to_signal(
             Some("org.freedesktop.portal.Desktop"),
             Some("org.freedesktop.portal.Request"),
             Some("Response"),
-            Some(&handle),
+            None,
             None,
             gio::DBusSignalFlags::NONE,
             move |sig| {
@@ -180,45 +183,59 @@ fn portal() -> Result<ImageSurface, String> {
                 let code = p.child_value(0).get::<u32>().unwrap_or(2);
                 let results = glib::VariantDict::new(Some(&p.child_value(1)));
                 let uri = results.lookup::<String>("uri").ok().flatten();
-                *answer.borrow_mut() = Some(match (code, uri) {
-                    (0, Some(uri)) => Ok(uri),
-                    (1, _) => Err("cancelled".into()),
-                    _ => Err("the portal gave no image".into()),
-                });
+                answers.borrow_mut().push((
+                    sig.object_path.to_string(),
+                    match (code, uri) {
+                        (0, Some(uri)) => Ok(uri),
+                        (1, _) => Err("cancelled".into()),
+                        _ => Err("the portal gave no image".into()),
+                    },
+                ));
             },
         )
     };
 
-    conn.call_sync(
-        Some("org.freedesktop.portal.Desktop"),
-        "/org/freedesktop/portal/desktop",
-        "org.freedesktop.portal.Screenshot",
-        "Screenshot",
-        Some(&screenshot_args(&token)),
-        None,
-        gio::DBusCallFlags::NONE,
-        30_000,
-        gio::Cancellable::NONE,
-    )
-    .map_err(|e| e.to_string())?;
+    let reply = conn
+        .call_sync(
+            Some("org.freedesktop.portal.Desktop"),
+            "/org/freedesktop/portal/desktop",
+            "org.freedesktop.portal.Screenshot",
+            "Screenshot",
+            Some(&screenshot_args(&token)),
+            None,
+            gio::DBusCallFlags::NONE,
+            30_000,
+            gio::Cancellable::NONE,
+        )
+        .map_err(|e| e.to_string())?;
+    let named = reply
+        .child_value(0)
+        .str()
+        .map(str::to_string)
+        .unwrap_or_else(|| handle.clone());
+    let mine = |path: &str| path == handle || path == named;
 
     // The answer comes as a signal. A desktop may ask for permission the
     // first time, so wait a while for it.
     let ctx = glib::MainContext::default();
     let deadline = Instant::now() + Duration::from_secs(60);
-    while answer.borrow().is_none() {
+    let answer = loop {
+        let found = answers.borrow().iter().position(|(p, _)| mine(p));
+        if let Some(i) = found {
+            break answers.borrow_mut().swap_remove(i).1;
+        }
         if Instant::now() > deadline {
             return Err("no answer from the screenshot portal".into());
         }
         if !ctx.iteration(false) {
             std::thread::sleep(Duration::from_millis(5));
         }
-    }
+    };
     debug(&format!(
         "portal answered in {} ms",
         t.elapsed().as_millis()
     ));
-    let uri = answer.borrow_mut().take().unwrap()?;
+    let uri = answer?;
     let file = gio::File::for_uri(&uri);
     let path = file
         .path()
@@ -233,6 +250,9 @@ fn portal() -> Result<ImageSurface, String> {
     ));
     surface
 }
+
+/// A portal Response: its request path, and the image URI or why not.
+type Answer = (String, Result<String, String>);
 
 /// TACK_DEBUG=1: timings and choices on stderr, for "why is it slow".
 pub fn debug(msg: &str) {
