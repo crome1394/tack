@@ -274,12 +274,20 @@ fn build_bar(shared: &Rc<Shared>, i: usize) {
         if choice == Choice::Default {
             button.add_css_class("main");
         }
+        // Acts on press, not on release: a click whose release lands a
+        // pixel off the button (a theme that shifts a pressed button, a
+        // shaky hand) would otherwise do nothing.
+        let press = gtk::GestureClick::new();
+        press.set_button(gdk::BUTTON_PRIMARY);
+        press.set_propagation_phase(gtk::PropagationPhase::Capture);
         let weak = Rc::downgrade(shared);
-        button.connect_clicked(move |_| {
+        press.connect_pressed(move |g, _, _, _| {
+            g.set_state(gtk::EventSequenceState::Claimed);
             if let Some(shared) = weak.upgrade() {
                 finish(&shared, Some(choice));
             }
         });
+        button.add_controller(press);
         ui.bar.append(&button);
     }
 }
@@ -548,10 +556,12 @@ fn install_css() {
              background: rgba(32, 34, 40, 0.92); color: #f0f0f0; border-radius: 8px; }
          .tack-capture-hint { padding: 7px 14px; }
          .tack-capture-bar { padding: 4px; }
-         .tack-capture-bar button {
+         .tack-capture-bar button, .tack-capture-bar button:active,
+         .tack-capture-bar button:checked, .tack-capture-bar button:focus {
              background: none; border: none; box-shadow: none; color: #f0f0f0;
-             padding: 3px 10px; border-radius: 6px; min-height: 0; }
-         .tack-capture-bar button:hover { background: #4c9bff; }
+             outline: none; transition: none; transform: none; margin: 0;
+             padding: 3px 10px; border-radius: 6px; min-height: 0; min-width: 0; }
+         .tack-capture-bar button:hover, .tack-capture-bar button:active { background: #4c9bff; }
          .tack-capture-bar button.main { background: alpha(white, 0.18); font-weight: bold; }
          .tack-capture-bar button.main:hover { background: #4c9bff; }
          .tack-capture-bar .key { font-size: 0.75em; color: #a0a4ad; font-weight: normal; }
@@ -561,7 +571,9 @@ fn install_css() {
         gtk::style_context_add_provider_for_display(
             &display,
             &css,
-            gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+            // Above the user's gtk.css (COSMIC writes one), which would
+            // otherwise restyle and resize the toolbar. Only our classes.
+            gtk::STYLE_PROVIDER_PRIORITY_USER + 1,
         );
     }
 }
