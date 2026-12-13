@@ -333,6 +333,8 @@ Done. Try it:
 
   tack settings                folder, keys in the overlay, OCR languages
                                (also "Tack Settings" in your app launcher)
+  tack doctor                  what capture can use here; run it after
+                               a system update if something stops working
 
 On Hyprland, add the window rules from docs/configuration.md so the editor
 and pins float. See docs/install.md for capturing on GNOME and COSMIC.

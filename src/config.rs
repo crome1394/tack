@@ -275,6 +275,11 @@ pub fn expand_tilde(path: &str) -> PathBuf {
     }
 }
 
+/// Whether the config file reads (a missing file does).
+pub fn check(path: &Path) -> Result<(), String> {
+    read_file(path).map(|_| ())
+}
+
 fn read_file(path: &Path) -> Result<File, String> {
     match std::fs::read_to_string(path) {
         Ok(text) => toml::from_str(&text).map_err(|e| format!("{}: {e}", path.display())),

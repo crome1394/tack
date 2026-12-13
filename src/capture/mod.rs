@@ -12,6 +12,7 @@
 //! The toast ("Screenshot saved") has Edit, Open, and Pin. It runs in its
 //! own small process (`tack toast FILE`) so the capture can exit at once.
 
+pub mod doctor;
 mod grab;
 mod hypr;
 pub(crate) mod keys;

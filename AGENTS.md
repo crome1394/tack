@@ -31,7 +31,11 @@ Goals, in priority order:
   `layer-shell` feature is on); `hypr.rs` asks hyprctl for windows;
   `ocr.rs` reads text with tesseract (`tack ocr`);
   `mod.rs` runs the actions and the toast (`tack toast FILE`).
-- `src/config_cmd.rs`: `tack config get` / `set` for other programs.
+- `src/config_cmd.rs`: `tack config get` / `set` for other programs. Its
+  JSON has `format`; raise `config_cmd::FORMAT` only when a field changes
+  meaning or goes away (the Quickshell bar refuses a newer format).
+- `src/capture/doctor.rs`: `tack doctor`. Add a line when capture gains a
+  new outside dependency.
 - `src/pin.rs`: the pin service. Pins are normal borderless windows (a
   Hyprland window rule floats them). One process holds every pin and exits
   when the last one closes. A second `tack pin` hands its files to the

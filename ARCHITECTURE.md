@@ -32,6 +32,7 @@ Nothing runs in the background when no editor or pin is open.
 | `clipboard.rs` | Copies images and text: the configured command, else `wl-copy`, else GTK's clipboard. |
 | `notify.rs` | Desktop notifications, when `notify-send` is installed. |
 | `runtime.rs` | The private folder pinned images live in while they are on screen. |
+| `capture/doctor.rs` | `tack doctor`: checks the overlay, grab (grim, portal), clipboard, toasts, OCR, config, and keys. |
 | `config_cmd.rs` | `tack config get` (JSON) and `set KEY VALUE…`: checked, written with `config::set_keys`. |
 | `capture/mod.rs` | `tack capture`: grab, overlay, then save, copy, pin, or edit. The toast runs as `tack toast FILE`. |
 | `capture/grab.rs` | One still image of the desktop: `grim -t ppm`, else the screenshot portal. Crops regions at full resolution. |

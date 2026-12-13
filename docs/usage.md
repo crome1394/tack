@@ -3,6 +3,7 @@
 ```sh
 tack capture                           # select a region, adjust it, Enter
 tack ocr                               # read a region's text and copy it
+tack doctor                            # what capture can use on this desktop
 tack shot.png                          # edit
 tack pin shot.png                      # pin to the screen
 ```

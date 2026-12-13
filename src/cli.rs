@@ -169,6 +169,8 @@ pub enum Command {
         #[command(subcommand)]
         action: ConfigAction,
     },
+    /// Check what capture and OCR can use here (after a system update, say)
+    Doctor,
     /// The "Screenshot saved" toast for a file (used by capture)
     #[command(hide = true)]
     Toast { file: PathBuf },

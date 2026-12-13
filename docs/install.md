@@ -111,3 +111,19 @@ these differences:
 | `tack capture`, `tack ocr` | Yes | Yes. Overlay above every window on Pop!_OS 26.04; on 24.04 (no layer shell package) it is a fullscreen window. Click-a-window is Hyprland only: elsewhere smart is a region. Grabs with grim where the desktop allows, else the screenshot portal |
 | Pins float without a border | With the [window rules](configuration.md#hyprland) | Pins open as normal windows. Use the window menu's **Always on Top** if it has one |
 | `tack pin --at X,Y` | Hyprland only | Ignored: the pin opens where the desktop puts it |
+
+## After a system update
+
+Run `tack doctor`. It checks what capture and OCR can use on this desktop
+(overlay, screen grab, clipboard, toasts, OCR languages, the config file,
+and your capture keys) and exits non-zero if something is broken. It takes
+no screenshot.
+
+If capturing is slow, `TACK_DEBUG=1 tack capture` prints how the screen
+was grabbed and how long each step took.
+
+Tack leans on standard interfaces so updates don't break it: the
+wlr-layer-shell protocol (checked at run time, else a fullscreen
+window), grim, then the freedesktop screenshot portal (a newer grim that
+supports your desktop is used without any change to Tack), and COSMIC's
+v1 shortcuts format (a newer one is detected, not overwritten).

@@ -77,7 +77,7 @@ pub fn grab(layout: Rect) -> Result<Shot, String> {
 }
 
 /// `grim -t ppm -`: every output, uncompressed, so no time goes to PNG.
-fn grim() -> Result<ImageSurface, String> {
+pub(super) fn grim() -> Result<ImageSurface, String> {
     if std::env::var_os("WAYLAND_DISPLAY").is_none() {
         return Err("grim needs Wayland".into());
     }
