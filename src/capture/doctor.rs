@@ -30,8 +30,14 @@ impl Report {
             Mark::Bad => "FAIL",
         };
         self.bad |= mark == Mark::Bad;
-        println!("{sign}  {what:<14} {detail}");
+        say(&format!("{sign}  {what:<14} {detail}"));
     }
+}
+
+/// One line on stdout. A closed pipe (`tack doctor | head`) is not an error.
+fn say(line: &str) {
+    use std::io::Write;
+    let _ = writeln!(std::io::stdout(), "{line}");
 }
 
 fn os_name() -> String {
@@ -110,7 +116,11 @@ fn tesseract_langs() -> Vec<String> {
 pub fn run(cli: &crate::cli::Cli) -> ExitCode {
     let mut r = Report { bad: false };
     let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
-    println!("Tack {} on {}", env!("CARGO_PKG_VERSION"), os_name());
+    say(&format!(
+        "Tack {} on {}",
+        env!("CARGO_PKG_VERSION"),
+        os_name()
+    ));
     r.line(
         Mark::Ok,
         "desktop",
