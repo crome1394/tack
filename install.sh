@@ -6,12 +6,19 @@
 #   ./install.sh --prefix DIR  install under DIR
 #   ./install.sh --uninstall   remove an install (same prefix options)
 #   ./install.sh --yes         don't ask before installing anything
+#   ./install.sh --no-ocr      don't offer OCR (tesseract)
+#   ./install.sh --no-keys     don't set up capture keys
 #
 # Missing packages are installed after asking: with pacman on Arch and
 # CachyOS, with apt on Debian, Ubuntu, Pop!_OS, and Mint. On apt systems,
 # Rust comes from rustup (apt's is often too old) and the icon font is
 # downloaded from the Nerd Fonts releases. Elsewhere the script lists what
 # to install and stops.
+#
+# Capture keys (Print and friends, see scripts/keybinds.sh): on COSMIC
+# (Pop!_OS) they are added to COSMIC's custom shortcuts after asking, in
+# place of its own screenshot key. On Hyprland the lines to add are
+# printed, since configs differ too much to edit safely.
 
 set -euo pipefail
 
@@ -21,6 +28,9 @@ PREFIX="$HOME/.local"
 SUDO=()
 UNINSTALL=0
 ASSUME_YES=0
+WANT_OCR=1
+WANT_KEYS=1
+COSMIC_KEYS="${XDG_CONFIG_HOME:-$HOME/.config}/cosmic/com.system76.CosmicSettings.Shortcuts/v1/custom"
 
 RUST_MIN=1.93
 GTK_MIN=4.14
@@ -40,6 +50,8 @@ while (($#)); do
       PREFIX=$2; shift ;;
     --uninstall) UNINSTALL=1 ;;
     -y | --yes) ASSUME_YES=1 ;;
+    --no-ocr) WANT_OCR=0 ;;
+    --no-keys) WANT_KEYS=0 ;;
     -h | --help) usage; exit 0 ;;
     *) echo "install.sh: unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -65,6 +77,10 @@ version_ge() { printf '%s\n%s\n' "$2" "$1" | sort -V -C; }
 if ((UNINSTALL)); then
   say "Removing Tack from $PREFIX"
   "${SUDO[@]}" make uninstall PREFIX="$PREFIX"
+  if [[ -f $COSMIC_KEYS ]] && grep -q '// tack: begin' "$COSMIC_KEYS"; then
+    say "Removing Tack's keys from COSMIC's shortcuts (backup: $COSMIC_KEYS.bak)"
+    scripts/keybinds.sh cosmic-remove "$COSMIC_KEYS"
+  fi
   exit 0
 fi
 
@@ -162,11 +178,26 @@ package() {
   esac
 }
 
-if ((${#wants[@]})); then
+# Optional packages, asked for apart from the required ones; OCR alone.
+extras=()
+if [[ $FAMILY != other ]]; then
+  opt=()
+  for w in "${wants[@]}"; do
+    [[ $w == ocr ]] || opt+=("$w")
+  done
+  if ((${#opt[@]})) &&
+    ask "Also install ${opt[*]} (copy that outlives the app, notifications, fast screen grabs)?"; then
+    extras+=("${opt[@]}")
+  fi
+  if ((WANT_OCR)) && [[ " ${wants[*]} " == *" ocr "* ]] &&
+    ask "Install OCR (tesseract, English) for 'tack ocr' and the Text button?"; then
+    extras+=(ocr)
+  fi
+elif ((${#wants[@]})); then
   warn "Optional, not installed: ${wants[*]} (copy that outlives the app, notifications, fast screen grabs, OCR)"
 fi
 
-if ((${#needs[@]} == 0)); then
+if ((${#needs[@]} == 0 && ${#extras[@]} == 0)); then
   :
 elif [[ $FAMILY == other ]]; then
   warn "Missing: ${needs[*]}"
@@ -179,7 +210,7 @@ install.sh: install these, then run this again:
 EOF
   exit 1
 else
-  warn "Missing: ${needs[*]}"
+  ((${#needs[@]} == 0)) || warn "Missing: ${needs[*]}"
 
   # An old release can't get a new enough GTK from its own archive. Say
   # so now, before installing anything.
@@ -193,7 +224,7 @@ else
   fi
 
   packages=()
-  for need in "${needs[@]}" "${wants[@]}"; do
+  for need in "${needs[@]}" "${extras[@]}"; do
     while read -r p; do
       [[ -n $p && " ${packages[*]} " != *" $p "* ]] && packages+=("$p")
     done < <(package "$need")
@@ -257,6 +288,34 @@ case ":$PATH:" in
   *) warn "$PREFIX/bin is not on your PATH; add it to use 'tack' from a terminal." ;;
 esac
 
+# ── Capture keys ─────────────────────────────────────────────────────────
+TACK_BIN="$PREFIX/bin/tack"
+desktop=${XDG_CURRENT_DESKTOP:-}
+if ((WANT_KEYS)); then
+  if [[ $desktop == *COSMIC* ]]; then
+    say "Capture keys for COSMIC"
+    scripts/keybinds.sh list | while IFS='|' read -r mods key _ what; do
+      printf '    %-20s %s\n' "${mods:+${mods// /+}+}$key" "$what"
+    done
+    if ask "Add these to COSMIC's shortcuts (Print replaces COSMIC's screenshot tool)?"; then
+      scripts/keybinds.sh cosmic-add "$COSMIC_KEYS" "$TACK_BIN" | sed 's/^skipped /    already bound, left alone: /'
+      echo "    Added. Change or remove them in Settings > Input Devices > Keyboard > Keyboard shortcuts."
+    fi
+  elif [[ $desktop == *Hyprland* || -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+    say "Capture keys for Hyprland: add these to your config"
+    if [[ -f ${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua ]]; then
+      scripts/keybinds.sh hyprland "$TACK_BIN" lua | sed 's/^/    /'
+    else
+      scripts/keybinds.sh hyprland "$TACK_BIN" conf | sed 's/^/    /'
+    fi
+  else
+    say "Capture keys: bind these in your desktop's keyboard settings"
+    scripts/keybinds.sh list | while IFS='|' read -r mods key args what; do
+      printf '    %-20s %s %s   (%s)\n' "${mods:+${mods// /+}+}$key" "$TACK_BIN" "$args" "$what"
+    done
+  fi
+fi
+
 cat <<EOF
 
 Done. Try it:
@@ -264,6 +323,9 @@ Done. Try it:
   tack some-screenshot.png
   Right-click an image in your file manager > Open With > Tack
 
+  tack settings                folder, keys in the overlay, OCR languages
+                               (also "Tack Settings" in your app launcher)
+
 On Hyprland, add the window rules from docs/configuration.md so the editor
-and pins float. On GNOME or COSMIC, see docs/install.md for capturing.
+and pins float. See docs/install.md for capturing on GNOME and COSMIC.
 EOF

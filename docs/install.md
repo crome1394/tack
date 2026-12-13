@@ -8,7 +8,7 @@ needs Wayland and GTK 4.14 or newer.
 |---|---|
 | Arch, CachyOS, EndeavourOS, Manjaro | Any current install |
 | Ubuntu, Kubuntu, Xubuntu | 24.04 |
-| Pop!_OS | 24.04 |
+| Pop!_OS (COSMIC) | 24.04; 26.04 (new installs from the ISO) |
 | Linux Mint | 22 |
 | Debian | 13 (trixie) |
 
@@ -25,14 +25,39 @@ cd tack
 ```
 
 The script checks what's missing, asks, installs it, then builds and
-installs Tack. Add `--yes` to skip the questions. `./install.sh --uninstall`
-removes Tack again.
+installs Tack. It asks separately about the optional packages and about
+OCR (`--no-ocr` skips that), then sets up the capture keys (`--no-keys`
+skips that). Add `--yes` to skip the questions. `./install.sh --uninstall`
+removes Tack again, and its COSMIC keys.
 
 | | Arch-based | Ubuntu-based |
 |---|---|---|
 | Packages | `pacman` | `apt` |
 | Rust | the `rust` package (or your rustup) | rustup, for your user (apt's Rust is too old) |
 | Icon font | `ttf-nerd-fonts-symbols` | downloaded from the Nerd Fonts releases to `~/.local/share/fonts` |
+
+## Capture keys
+
+The same keys everywhere (`scripts/keybinds.sh list`):
+
+| Key | Does |
+|---|---|
+| Print | `tack capture`: a region or window, saved and copied |
+| Shift+Print | a region, copied only |
+| Super+Print | a region, saved and opened in Tack |
+| Super+Shift+Print | the focused monitor, copied only |
+| Alt+Print | a window, copied only |
+| Super+Alt+, | edit the latest screenshot |
+| Ctrl+Print | `tack ocr`: read a region's text and copy it |
+
+- **COSMIC (Pop!_OS):** the installer asks, then adds them to
+  `~/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1/custom`
+  (backed up to `custom.bak`). Print then opens Tack instead of the COSMIC
+  screenshot tool. A key you already bound is left alone. Change them in
+  **Settings → Input Devices → Keyboard → Keyboard shortcuts**.
+- **Hyprland:** the installer prints the lines (Lua or `hyprland.conf`
+  style) for you to paste into your config.
+- **Elsewhere:** bind the commands in your desktop's keyboard settings.
 
 ## Dependencies
 
@@ -81,6 +106,6 @@ these differences:
 | | Hyprland, Sway, other wlroots | GNOME (Ubuntu), COSMIC (Pop!_OS) |
 |---|---|---|
 | Editor, tools, settings, copy, save | Yes | Yes |
-| Capture with `grim -g "$(slurp)"` | Yes | No: use the desktop's screenshot tool, then **Open With → Tack** or `tack shot.png` |
+| `tack capture`, `tack ocr` | Yes | Yes. Overlay above every window on Pop!_OS 26.04; on 24.04 (no layer shell package) it is a fullscreen window. Click-a-window is Hyprland only: elsewhere smart is a region. Grabs with grim where the desktop allows, else the screenshot portal |
 | Pins float without a border | With the [window rules](configuration.md#hyprland) | Pins open as normal windows. Use the window menu's **Always on Top** if it has one |
 | `tack pin --at X,Y` | Hyprland only | Ignored: the pin opens where the desktop puts it |

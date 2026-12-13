@@ -41,6 +41,9 @@ Goals, in priority order:
   `make install`) and the app icon. `packaging/arch/`: the PKGBUILD.
 - `install.sh`: checks dependencies (pacman or apt), builds, and runs
   `make install`. Arch-based and Ubuntu-based systems are both supported.
+- `scripts/keybinds.sh`: the capture keys. Lists them, prints Hyprland
+  lines, and adds or removes them in COSMIC's custom shortcuts (RON, between
+  `// tack: begin` and `// tack: end`). Keep it passing shellcheck.
 
 ## Rules
 - `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` pass.

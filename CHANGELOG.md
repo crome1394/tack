@@ -17,6 +17,10 @@ All notable changes to Tack. The format follows
 - `tack ocr` and a Text button in `tack capture`: read a region's text
   with tesseract, copy it, show its start in a toast, and optionally hand
   it to a program. Set in `[ocr]`.
+- Installer: asks about OCR and the optional packages on their own (they
+  were only offered when something required was missing), and sets up the
+  capture keys: added to COSMIC's shortcuts on Pop!_OS, printed for
+  Hyprland (`scripts/keybinds.sh`). `--no-ocr`, `--no-keys`.
 - `tack config get` (JSON) and `tack config set KEY VALUE…` for the
   capture and OCR settings, checked like the settings window, for other
   programs such as a desktop bar.
