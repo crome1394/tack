@@ -2,7 +2,8 @@
 //!
 //!   tack -f shot.png [satty-style flags]   edit an image
 //!   tack pin shot.png [more.png…]          pin images to the screen
-//!   tack capture [smart|region|screen|last] [both|copy|save|edit|pin]
+//!   tack capture [smart|region|screen|last] [both|copy|save|edit|pin|text]
+//!   tack ocr [region|smart]                read a region's text and copy it
 
 mod capture;
 mod cli;
@@ -22,6 +23,7 @@ fn main() -> ExitCode {
     match cli.command {
         Some(cli::Command::Pin { files, at }) => pin::run(files, at),
         Some(cli::Command::Capture { mode, action }) => capture::run(&cli, mode, action),
+        Some(cli::Command::Ocr { mode }) => capture::run(&cli, mode, cli::CaptureAction::Text),
         Some(cli::Command::Toast { ref file }) => capture::toast(file),
         None => editor::run(&cli),
     }

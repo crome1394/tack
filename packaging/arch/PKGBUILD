@@ -9,6 +9,8 @@ license=('MIT')
 depends=('gtk4' 'gtk4-layer-shell' 'gdk-pixbuf2' 'pango' 'cairo' 'ttf-nerd-fonts-symbols')
 makedepends=('cargo' 'git')
 optdepends=('grim: fast screen grabs for tack capture (else the screenshot portal)'
+            'tesseract: tack ocr and the Text button'
+            'tesseract-data-eng: English for OCR'
             'wl-clipboard: keep copies after tack exits'
             'libnotify: save and copy notifications'
             'webp-pixbuf-loader: open WebP images'

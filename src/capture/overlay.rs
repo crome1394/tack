@@ -23,6 +23,8 @@ pub enum Choice {
     Save,
     Pin,
     Edit,
+    /// Read the text (OCR).
+    Text,
 }
 
 pub struct Keys {
@@ -31,6 +33,7 @@ pub struct Keys {
     pub save: Key,
     pub pin: Key,
     pub edit: Key,
+    pub text: Key,
     pub cancel: Key,
 }
 
@@ -51,6 +54,7 @@ impl Keys {
             save: one(&k.save, &d.save, "save"),
             pin: one(&k.pin, &d.pin, "pin"),
             edit: one(&k.edit, &d.edit, "edit"),
+            text: one(&k.text, &d.text, "text"),
             cancel: one(&k.cancel, &d.cancel, "cancel"),
         }
     }
@@ -66,6 +70,10 @@ pub struct Opts {
     pub main_label: String,
     /// The main button already does this; leave its own button out.
     pub main_is: Option<Choice>,
+    /// Offer Text (tesseract is installed).
+    pub ocr: bool,
+    /// The hint before the first region.
+    pub hint: String,
 }
 
 /// A monitor and its place in the desktop, in logical pixels.
@@ -145,12 +153,7 @@ pub fn open(
 
         let hint = gtk::Label::new(Some(&format!(
             "{}  ·  {} to cancel",
-            if opts.smart {
-                "Drag a region, or click a window"
-            } else {
-                "Drag a region"
-            },
-            opts.keys.cancel.text
+            opts.hint, opts.keys.cancel.text
         )));
         hint.add_css_class("tack-capture-hint");
         hint.set_halign(gtk::Align::Center);
@@ -250,8 +253,10 @@ fn build_bar(shared: &Rc<Shared>, i: usize) {
         (Choice::Save, "Save", &k.save),
         (Choice::Pin, "Pin", &k.pin),
         (Choice::Edit, "Edit", &k.edit),
+        (Choice::Text, "Text", &k.text),
     ] {
-        if shared.opts.main_is != Some(choice) {
+        let offered = choice != Choice::Text || shared.opts.ocr;
+        if offered && shared.opts.main_is != Some(choice) {
             items.push((choice, label, key));
         }
     }
@@ -508,8 +513,10 @@ fn on_key(shared: &Rc<Shared>, keyval: gdk::Key, state: gdk::ModifierType) {
         (&k.save, Choice::Save),
         (&k.pin, Choice::Pin),
         (&k.edit, Choice::Edit),
+        (&k.text, Choice::Text),
     ] {
-        if keys::matches(key, keyval, state) {
+        let offered = choice != Choice::Text || shared.opts.ocr;
+        if offered && keys::matches(key, keyval, state) {
             finish(shared, Some(choice));
             return;
         }

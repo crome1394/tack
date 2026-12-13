@@ -15,6 +15,7 @@
 mod grab;
 mod hypr;
 mod keys;
+mod ocr;
 mod overlay;
 mod select;
 
@@ -36,6 +37,12 @@ pub fn run(cli: &Cli, mode: CaptureMode, action: CaptureAction) -> ExitCode {
         .clone()
         .unwrap_or_else(|| config::config_dir().join("config.toml"));
     let cfg = config::capture(&path);
+    let ocr_cfg = config::ocr(&path);
+    if action == CaptureAction::Text && !ocr::available() {
+        return fail(
+            "tesseract is not installed (Arch: tesseract tesseract-data-eng; Ubuntu: tesseract-ocr)",
+        );
+    }
     if mode == CaptureMode::Last {
         return match edit_latest(&cfg) {
             Ok(()) => ExitCode::SUCCESS,
@@ -88,12 +95,13 @@ pub fn run(cli: &Cli, mode: CaptureMode, action: CaptureAction) -> ExitCode {
         Choice::Save => CaptureAction::Save,
         Choice::Pin => CaptureAction::Pin,
         Choice::Edit => CaptureAction::Edit,
+        Choice::Text => CaptureAction::Text,
     };
     let image = match shot.crop(rect) {
         Ok(i) => i,
         Err(e) => return fail(&e),
     };
-    match finish(action, image, rect, &cfg, copy_command.as_deref()) {
+    match finish(action, image, rect, &cfg, &ocr_cfg, copy_command.as_deref()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => fail(&e),
     }
@@ -147,6 +155,7 @@ fn main_label(action: CaptureAction) -> (&'static str, Option<Choice>) {
         CaptureAction::Save => ("Save", Some(Choice::Save)),
         CaptureAction::Edit => ("Edit", Some(Choice::Edit)),
         CaptureAction::Pin => ("Pin", Some(Choice::Pin)),
+        CaptureAction::Text => ("Read text", Some(Choice::Text)),
     }
 }
 
@@ -166,6 +175,12 @@ fn select_region(
         smart,
         main_label: label.to_string(),
         main_is,
+        ocr: action == CaptureAction::Text || ocr::available(),
+        hint: match (action, smart) {
+            (CaptureAction::Text, _) => "Drag over the text".into(),
+            (_, true) => "Drag a region, or click a window".into(),
+            (_, false) => "Drag a region".into(),
+        },
     };
     let answer: Rc<RefCell<Option<(Choice, Rect)>>> = Rc::new(RefCell::new(None));
     let app = gtk::Application::builder()
@@ -209,9 +224,14 @@ fn finish(
     mut image: ImageSurface,
     rect: Rect,
     cfg: &Capture,
+    ocr_cfg: &config::Ocr,
     copy_command: Option<&str>,
 ) -> Result<(), String> {
     match action {
+        CaptureAction::Text => {
+            let text = ocr::read(&image_io::png_bytes(&image)?, &ocr_cfg.lang)?;
+            ocr::deliver(&text, ocr_cfg, copy_command)
+        }
         CaptureAction::Copy => clipboard::copy_png(&image_io::png_bytes(&image)?, copy_command),
         CaptureAction::Pin => {
             let path = runtime::new_pin_path()?;

@@ -151,6 +151,12 @@ pub enum Command {
         #[arg(value_enum, default_value = "both")]
         action: CaptureAction,
     },
+    /// Read the text in a region of the screen (OCR) and copy it
+    Ocr {
+        /// region: drag a region; smart: or click a window
+        #[arg(value_enum, default_value = "region")]
+        mode: CaptureMode,
+    },
     /// The "Screenshot saved" toast for a file (used by capture)
     #[command(hide = true)]
     Toast { file: PathBuf },
@@ -188,6 +194,8 @@ pub enum CaptureAction {
     Edit,
     /// Pin it where it was; no file is kept
     Pin,
+    /// Read the text (OCR) and copy it
+    Text,
 }
 
 #[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]

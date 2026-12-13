@@ -28,6 +28,7 @@ Goals, in priority order:
   the screenshot portal); `select.rs` is the region geometry; `keys.rs`
   parses overlay keys; `overlay.rs` is the overlay (layer shell when the
   `layer-shell` feature is on); `hypr.rs` asks hyprctl for windows;
+  `ocr.rs` reads text with tesseract (`tack ocr`);
   `mod.rs` runs the actions and the toast (`tack toast FILE`).
 - `src/pin.rs`: the pin service. Pins are normal borderless windows (a
   Hyprland window rule floats them). One process holds every pin and exits

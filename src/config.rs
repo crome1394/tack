@@ -34,7 +34,14 @@
 //! save = "Ctrl+S"
 //! pin = "Ctrl+P"
 //! edit = "Ctrl+E"
+//! text = "Ctrl+T"              # read the text (OCR)
 //! cancel = "Escape"
+//!
+//! [ocr]                         # tack ocr, and Text in tack capture
+//! lang = "eng"                  # tesseract languages, e.g. "eng+deu"
+//! copy = true
+//! notify = true                 # a toast with the start of the text
+//! command = "my-script"         # optional: gets the text on stdin
 //! ```
 //!
 //! Capture keys missing from `[capture]` are read from the older
@@ -118,7 +125,44 @@ struct CaptureKeysFile {
     save: Option<String>,
     pin: Option<String>,
     edit: Option<String>,
+    text: Option<String>,
     cancel: Option<String>,
+}
+
+#[derive(Deserialize, Default, Debug)]
+#[serde(default)]
+struct OcrFile {
+    lang: Option<String>,
+    copy: Option<bool>,
+    notify: Option<bool>,
+    command: Option<String>,
+}
+
+/// `tack ocr` settings.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Ocr {
+    pub lang: String,
+    pub copy: bool,
+    pub notify: bool,
+    /// A program name or path, no arguments.
+    pub command: Option<String>,
+}
+
+/// tesseract languages: codes joined by +.
+pub fn ocr_lang_ok(lang: &str) -> bool {
+    !lang.is_empty()
+        && lang
+            .split('+')
+            .all(|c| !c.is_empty() && c.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '_'))
+}
+
+/// One program name or path, no arguments or shell characters.
+pub fn program_ok(text: &str) -> bool {
+    let mut chars = text.chars();
+    chars
+        .next()
+        .is_some_and(|c| c.is_ascii_alphanumeric() || "._/~+".contains(c))
+        && chars.all(|c| c.is_ascii_alphanumeric() || "._/~+-".contains(c))
 }
 
 #[derive(Deserialize, Default, Debug)]
@@ -127,6 +171,7 @@ struct File {
     general: General,
     colors: Colors,
     capture: CaptureFile,
+    ocr: OcrFile,
 }
 
 /// Keys in the capture overlay, as written (checked when the overlay opens).
@@ -137,6 +182,7 @@ pub struct CaptureKeys {
     pub save: String,
     pub pin: String,
     pub edit: String,
+    pub text: String,
     pub cancel: String,
 }
 
@@ -148,6 +194,7 @@ impl Default for CaptureKeys {
             save: "Ctrl+S".into(),
             pin: "Ctrl+P".into(),
             edit: "Ctrl+E".into(),
+            text: "Ctrl+T".into(),
             cancel: "Escape".into(),
         }
     }
@@ -483,8 +530,42 @@ fn capture_from(c: CaptureFile, legacy: &[(String, String)]) -> Capture {
             save: pick(k.save, "screenshot_key_save", d.save),
             pin: pick(k.pin, "screenshot_key_pin", d.pin),
             edit: k.edit.unwrap_or(d.edit),
+            text: k.text.unwrap_or(d.text),
             cancel: pick(k.cancel, "screenshot_key_cancel", d.cancel),
         },
+    }
+}
+
+/// `[ocr]` over capture.conf over defaults.
+pub fn ocr(path: &Path) -> Ocr {
+    let file = read_file(path).unwrap_or_default();
+    ocr_from(file.ocr, &read_legacy_capture())
+}
+
+fn ocr_from(o: OcrFile, legacy: &[(String, String)]) -> Ocr {
+    let old = |key: &str| {
+        legacy
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v.clone())
+    };
+    let flag = |key: &str| old(key).filter(|v| !v.is_empty()).map(|v| v != "0");
+    let lang = o
+        .lang
+        .or_else(|| old("ocr_lang"))
+        .filter(|l| ocr_lang_ok(l))
+        .unwrap_or_else(|| "eng".into());
+    let command = o
+        .command
+        .or_else(|| old("ocr_command"))
+        .map(|c| c.trim().to_string())
+        .filter(|c| program_ok(c))
+        .map(|c| expand_tilde(&c).to_string_lossy().into_owned());
+    Ocr {
+        lang,
+        copy: o.copy.or(flag("ocr_copy")).unwrap_or(true),
+        notify: o.notify.or(flag("ocr_notify")).unwrap_or(true),
+        command,
     }
 }
 
@@ -553,6 +634,29 @@ mod tests {
         let c = capture_from(CaptureFile::default(), &[]);
         assert!(c.adjust && c.notify);
         assert_eq!(c.keys, CaptureKeys::default());
+    }
+
+    #[test]
+    fn ocr_reads_its_table_then_capture_conf() {
+        let f: File = toml::from_str("[ocr]\nlang = \"eng+deu\"\ncopy = false\n").unwrap();
+        let legacy = vec![
+            ("ocr_lang".to_string(), "fra".to_string()),
+            ("ocr_notify".to_string(), "0".to_string()),
+            ("ocr_command".to_string(), "~/bin/notes".to_string()),
+        ];
+        let o = ocr_from(f.ocr, &legacy);
+        assert_eq!(o.lang, "eng+deu");
+        assert!(!o.copy && !o.notify);
+        assert_eq!(
+            o.command,
+            Some(home().join("bin/notes").to_string_lossy().into_owned())
+        );
+
+        let f: File = toml::from_str("[ocr]\nlang = \"eng;rm\"\ncommand = \"rm -rf /\"\n").unwrap();
+        let o = ocr_from(f.ocr, &[]);
+        assert_eq!(o.lang, "eng");
+        assert_eq!(o.command, None);
+        assert!(o.copy && o.notify);
     }
 
     #[test]

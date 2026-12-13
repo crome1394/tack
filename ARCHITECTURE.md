@@ -37,6 +37,7 @@ Nothing runs in the background when no editor or pin is open.
 | `capture/overlay.rs` | The overlay: a layer surface per monitor (fullscreen window without layer shell). The screen is one texture; shade, border, and handles are GSK nodes. |
 | `capture/select.rs` | Region geometry: new, move, resize, nudge, snap. Tested without a display. |
 | `capture/keys.rs` | Overlay keys like `Ctrl+C`. |
+| `capture/ocr.rs` | `tack ocr` and Text: tesseract, then copy, the toast, and an optional program. |
 | `capture/hypr.rs` | Hyprland extras: window rectangles, focused monitor, hardware cursor during the grab. |
 | `pin.rs` | Pins: borderless 1:1 windows. Drag, fade, close, right-click menu. |
 | `editor/mod.rs` | Builds the window (header, canvas, bar) and wires input and keys. |

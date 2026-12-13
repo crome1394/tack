@@ -14,6 +14,9 @@ All notable changes to Tack. The format follows
   "Screenshot saved" toast has Edit, Open, and Pin. Grabs with grim, else
   the desktop's screenshot portal. The overlay is a layer surface where
   gtk4-layer-shell is available, else a fullscreen window.
+- `tack ocr` and a Text button in `tack capture`: read a region's text
+  with tesseract, copy it, show its start in a toast, and optionally hand
+  it to a program. Set in `[ocr]`.
 - Settings window (gear icon in the header) for the default color, size,
   and whether images open at 1:1 or fit to the window. Saved to
   `config.toml` as `default-color`, `default-size`, and `default-view`.

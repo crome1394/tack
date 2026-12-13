@@ -133,6 +133,7 @@ font_ok || needs+=(font)
 have wl-copy || wants+=(wl-clipboard)
 have notify-send || wants+=(notify)
 have grim || wants+=(grim)
+have tesseract || wants+=(ocr)
 
 # The package for a need, or nothing when it doesn't come from the
 # package manager on this system.
@@ -145,6 +146,7 @@ package() {
     arch:layer-shell) echo gtk4-layer-shell ;;
     arch:font) echo ttf-nerd-fonts-symbols ;;
     arch:notify) echo libnotify ;;
+    arch:ocr) printf '%s\n' tesseract tesseract-data-eng ;;
     apt:rust) have curl || echo curl ;;      # for rustup
     apt:cc) echo build-essential ;;
     apt:pkgconf) echo pkg-config ;;
@@ -155,12 +157,13 @@ package() {
       have xz || echo xz-utils
       have fc-list || echo fontconfig ;;
     apt:notify) echo libnotify-bin ;;
+    apt:ocr) echo tesseract-ocr ;;
     *:make | *:wl-clipboard | *:grim) echo "$1" ;;
   esac
 }
 
 if ((${#wants[@]})); then
-  warn "Optional, not installed: ${wants[*]} (copy that outlives the app, notifications, fast screen grabs)"
+  warn "Optional, not installed: ${wants[*]} (copy that outlives the app, notifications, fast screen grabs, OCR)"
 fi
 
 if ((${#needs[@]} == 0)); then

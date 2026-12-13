@@ -44,13 +44,25 @@ copy = "Ctrl+C"
 save = "Ctrl+S"
 pin = "Ctrl+P"
 edit = "Ctrl+E"
+text = "Ctrl+T"                          # read the text (OCR)
 cancel = "Escape"
+
+[ocr]
+lang = "eng"                             # tesseract languages, e.g. "eng+deu"
+copy = true
+notify = true                            # a toast with the start of the text
+command = "~/bin/append-note"            # optional: gets the text on stdin
 ```
+
+`command` is one program name or path with no arguments; put arguments in
+a small script. Languages need their tesseract data: `tesseract-data-deu`
+on Arch, `tesseract-ocr-deu` on Ubuntu (`tesseract --list-langs` shows
+what is installed).
 
 Capture keys are a letter, digit, F1–F12, or Return, Enter, Space, Tab,
 Backspace, Escape, Delete, Insert, Home, End, after up to three of Ctrl,
 Shift, Alt, Super. A key that isn't understood falls back to its default.
-Capture settings missing here are read from `~/.config/hypr/capture.conf`
+Capture and OCR settings missing here are read from `~/.config/hypr/capture.conf`
 when it exists (the older Quickshell capture script).
 
 All keys: `output-filename`, `copy-command`, `actions-on-enter`,

@@ -2,6 +2,7 @@
 
 ```sh
 tack capture                           # select a region, adjust it, Enter
+tack ocr                               # read a region's text and copy it
 tack shot.png                          # edit
 tack pin shot.png                      # pin to the screen
 ```
@@ -28,6 +29,7 @@ a button under the region finishes.
 | `save` | Save, with the toast |
 | `edit` | Save, then open it in the editor |
 | `pin` | Pin it where it was; no file is kept |
+| `text` | Read the text (OCR) and copy it |
 
 The toast ("Screenshot saved") has **Edit**, **Open**, and **Pin**.
 
@@ -36,11 +38,19 @@ The toast ("Screenshot saved") has **Edit**, **Open**, and **Pin**.
 | Drag inside / an edge or corner / outside | Move / resize / start again |
 | Arrows, Shift+arrows | Move, resize by 1 pixel (Ctrl: 10) |
 | Enter, double-click inside | The action |
-| Ctrl+C, Ctrl+S, Ctrl+P, Ctrl+E | Copy, save, pin, edit |
+| Ctrl+C, Ctrl+S, Ctrl+P, Ctrl+E, Ctrl+T | Copy, save, pin, edit, text |
 | Esc, right-click | Cancel |
 
 The keys can be changed in `[capture.keys]` (see
 [Configuration](configuration.md)).
+
+## OCR
+
+`tack ocr` (the same as `tack capture region text`) reads the text in a
+region with tesseract, copies it, and shows a toast with its start.
+`[ocr]` sets the languages and can hand the text to a program on stdin.
+The **Text** button in `tack capture` does the same; it shows when
+tesseract is installed.
 
 Keybinds for Hyprland:
 
@@ -49,6 +59,7 @@ hl.bind("Print", hl.dsp.exec_cmd("tack capture smart both"))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("tack capture region copy"))
 hl.bind("SUPER + Print", hl.dsp.exec_cmd("tack capture region edit"))
 hl.bind("SUPER + SHIFT + Print", hl.dsp.exec_cmd("tack capture screen copy"))
+hl.bind("CTRL + Print", hl.dsp.exec_cmd("tack ocr"))
 ```
 
 **Coming from satty?** Change the program name and keep your flags:
