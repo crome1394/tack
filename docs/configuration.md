@@ -78,7 +78,8 @@ All keys: `output-filename`, `copy-command`, `actions-on-enter`,
 ## From other programs
 
 `tack config get` prints the capture and OCR settings as JSON (missing
-keys show their defaults). `tack config set` takes `KEY VALUE` pairs,
+keys show their defaults). Its `format` is 1; it goes up only when a
+field changes meaning or goes away, not when one is added. `tack config set` takes `KEY VALUE` pairs,
 checks every one, and writes them like the settings window does; if one
 is refused it writes nothing and exits with status 2:
 

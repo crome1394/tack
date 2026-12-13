@@ -11,6 +11,9 @@ use crate::settings::{self, tilde};
 use serde_json::json;
 use std::process::ExitCode;
 
+/// The shape of `tack config get`. See get().
+pub const FORMAT: u32 = 1;
+
 const KEY_NAMES: [&str; 7] = ["capture", "copy", "save", "pin", "edit", "text", "cancel"];
 
 pub fn get(cli: &Cli) -> ExitCode {
@@ -18,7 +21,10 @@ pub fn get(cli: &Cli) -> ExitCode {
     let c = config::capture(&path);
     let o = config::ocr(&path);
     let k = &c.keys;
+    // FORMAT goes up only when a field changes meaning or goes away, so a
+    // reader can refuse what it would misread. New fields don't change it.
     let out = json!({
+        "format": FORMAT,
         "path": path.display().to_string(),
         "capture": {
             "folder": tilde(&c.folder),
