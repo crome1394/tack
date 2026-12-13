@@ -465,11 +465,11 @@ impl Editor {
     }
 
     fn remake_effect(&mut self, index: usize) {
-        if let Some(mut item) = self.doc.items.get(index).cloned() {
-            if matches!(item.shape, Shape::Pixelate { .. } | Shape::Blur { .. }) {
-                self.make_effect(&mut item);
-                self.doc.items[index] = item;
-            }
+        if let Some(mut item) = self.doc.items.get(index).cloned()
+            && matches!(item.shape, Shape::Pixelate { .. } | Shape::Blur { .. })
+        {
+            self.make_effect(&mut item);
+            self.doc.items[index] = item;
         }
     }
 
@@ -536,11 +536,11 @@ impl Editor {
 
     /// Drops the text being typed and puts an edited text back as it was.
     pub fn cancel_text(&mut self) {
-        if let Some(edit) = self.text.take() {
-            if let Some((i, item)) = edit.original {
-                self.doc.items.insert(i.min(self.doc.items.len()), item);
-                self.doc.cancel_checkpoint();
-            }
+        if let Some(edit) = self.text.take()
+            && let Some((i, item)) = edit.original
+        {
+            self.doc.items.insert(i.min(self.doc.items.len()), item);
+            self.doc.cancel_checkpoint();
         }
     }
 

@@ -135,12 +135,11 @@ pub fn save_as(ctx: &Ctx) {
         Some(&ctx.window.clone()),
         gio::Cancellable::NONE,
         move |result| {
-            if let Ok(file) = result {
-                if let Some(path) = file.path() {
-                    if write_to(&ctx, &path.to_string_lossy()) {
-                        finish(&ctx, EarlyExit::SaveAs);
-                    }
-                }
+            if let Ok(file) = result
+                && let Some(path) = file.path()
+                && write_to(&ctx, &path.to_string_lossy())
+            {
+                finish(&ctx, EarlyExit::SaveAs);
             }
         },
     );

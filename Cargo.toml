@@ -8,7 +8,7 @@ repository = "https://github.com/crome1394/tack"
 readme = "README.md"
 keywords = ["screenshot", "annotation", "wayland", "gtk4", "hyprland"]
 categories = ["multimedia::images"]
-rust-version = "1.85"
+rust-version = "1.93"
 
 [dependencies]
 gtk = { package = "gtk4", version = "0.11", features = ["v4_14"] }
