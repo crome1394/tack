@@ -74,6 +74,26 @@ fn portal_version() -> Result<u32, String> {
         .ok_or_else(|| "no Screenshot portal".into())
 }
 
+/// The logical box around every monitor.
+fn layout() -> super::select::Rect {
+    let mut b: Option<(i32, i32, i32, i32)> = None;
+    if let Some(display) = gtk::gdk::Display::default() {
+        let list = display.monitors();
+        for i in 0..list.n_items() {
+            if let Some(m) = list.item(i).and_downcast::<gtk::gdk::Monitor>() {
+                let g = m.geometry();
+                let (x, y, r, bt) = (g.x(), g.y(), g.x() + g.width(), g.y() + g.height());
+                b = Some(match b {
+                    None => (x, y, r, bt),
+                    Some((a, c, d, e)) => (a.min(x), c.min(y), d.max(r), e.max(bt)),
+                });
+            }
+        }
+    }
+    let (x, y, r, bt) = b.unwrap_or((0, 0, 1, 1));
+    super::select::Rect::new(x as f64, y as f64, (r - x) as f64, (bt - y) as f64)
+}
+
 /// Files under `dir` (a few levels deep) that mention `needle`.
 fn mentions(dir: &Path, needle: &str, depth: u32) -> Vec<String> {
     let mut out = Vec::new();
@@ -168,28 +188,46 @@ pub fn run(cli: &crate::cli::Cli) -> ExitCode {
     );
 
     // Grabbing: grim first, else the portal.
+    // Each way capture grabs the screen, in the order it tries them.
     let t = Instant::now();
-    let grim = if find_program("grim").is_none() {
+    let copy = if gtk_ok {
+        super::wlcopy::grab(layout()).map(|_| ())
+    } else {
+        Err("no display".to_string())
+    };
+    let copy_ms = t.elapsed().as_millis();
+    let t = Instant::now();
+    let grim = if copy.is_ok() {
+        Ok(())
+    } else if find_program("grim").is_none() {
         Err("not installed".to_string())
     } else {
         grab::grim().map(|_| ())
     };
+    let grim_ms = t.elapsed().as_millis();
     let portal = portal_version();
-    match (&grim, &portal) {
-        (Ok(()), _) => r.line(
+    match (&copy, &grim, &portal) {
+        (Ok(()), _, _) => r.line(
             Mark::Ok,
             "screen grab",
-            &format!("grim, {} ms", t.elapsed().as_millis()),
+            &format!("capture protocol (ext-image-copy-capture), {copy_ms} ms"),
         ),
-        (Err(g), Ok(v)) => r.line(
+        (Err(c), Ok(()), _) => r.line(
             Mark::Ok,
             "screen grab",
-            &format!("screenshot portal (version {v}); grim: {g}"),
+            &format!("grim, {grim_ms} ms (capture protocol: {c})"),
         ),
-        (Err(g), Err(p)) => r.line(
+        (Err(c), Err(g), Ok(v)) => r.line(
+            Mark::Note,
+            "screen grab",
+            &format!(
+                "screenshot portal (version {v}), the slow way. capture protocol: {c}; grim: {g}"
+            ),
+        ),
+        (Err(c), Err(g), Err(p)) => r.line(
             Mark::Bad,
             "screen grab",
-            &format!("nothing works. grim: {g}; portal: {p}"),
+            &format!("nothing works. capture protocol: {c}; grim: {g}; portal: {p}"),
         ),
     }
 

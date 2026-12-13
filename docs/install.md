@@ -74,7 +74,7 @@ To install by hand instead of with the script:
 | Toolbar icons | `ttf-nerd-fonts-symbols` | [Symbols Nerd Font](https://github.com/ryanoasis/nerd-fonts/releases/latest) (`NerdFontsSymbolsOnly`) | required |
 | Clipboard that outlives the app | `wl-clipboard` | `wl-clipboard` | recommended |
 | Notifications | `libnotify` | `libnotify-bin` | optional |
-| Fast screen grabs for `tack capture` | `grim` | `grim` | recommended (else the screenshot portal) |
+| Screen grabs on older wlroots desktops | `grim` | `grim` | optional: Tack uses the standard capture protocol first, then grim, then the screenshot portal |
 | OCR (`tack ocr`, Text) | `tesseract tesseract-data-eng` | `tesseract-ocr` | optional |
 | WebP images | `webp-pixbuf-loader` | `webp-pixbuf-loader` | optional |
 
@@ -108,7 +108,7 @@ these differences:
 | | Hyprland, Sway, other wlroots | GNOME (Ubuntu), COSMIC (Pop!_OS) |
 |---|---|---|
 | Editor, tools, settings, copy, save | Yes | Yes |
-| `tack capture`, `tack ocr` | Yes | Yes. Overlay above every window on Pop!_OS 26.04; on 24.04 (no layer shell package) it is a fullscreen window. Click-a-window is Hyprland only: elsewhere smart is a region. Grabs with grim where the desktop allows, else the screenshot portal |
+| `tack capture`, `tack ocr` | Yes | Yes. Overlay above every window on Pop!_OS 26.04; on 24.04 (no layer shell package) it is a fullscreen window. Click-a-window is Hyprland only: elsewhere smart is a region. Grabs with the standard capture protocol (COSMIC, Hyprland), else grim, else the screenshot portal |
 | Pins float without a border | With the [window rules](configuration.md#hyprland) | Pins open as normal windows. Use the window menu's **Always on Top** if it has one |
 | `tack pin --at X,Y` | Hyprland only | Ignored: the pin opens where the desktop puts it |
 
@@ -124,6 +124,8 @@ was grabbed and how long each step took.
 
 Tack leans on standard interfaces so updates don't break it: the
 wlr-layer-shell protocol (checked at run time, else a fullscreen
-window), grim, then the freedesktop screenshot portal (a newer grim that
-supports your desktop is used without any change to Tack), and COSMIC's
-v1 shortcuts format (a newer one is detected, not overwritten).
+window), the standard ext-image-copy-capture protocol (the successor to
+wlroots screencopy, on COSMIC and Hyprland), then grim, then the
+freedesktop screenshot portal, and COSMIC's v1 shortcuts format (a newer
+one is detected, not overwritten). `TACK_GRAB=copy`, `grim`, or `portal`
+forces one way of grabbing, to compare.

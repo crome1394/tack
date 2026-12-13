@@ -32,10 +32,11 @@ Nothing runs in the background when no editor or pin is open.
 | `clipboard.rs` | Copies images and text: the configured command, else `wl-copy`, else GTK's clipboard. |
 | `notify.rs` | Desktop notifications, when `notify-send` is installed. |
 | `runtime.rs` | The private folder pinned images live in while they are on screen. |
-| `capture/doctor.rs` | `tack doctor`: checks the overlay, grab (grim, portal), clipboard, toasts, OCR, config, and keys. |
+| `capture/doctor.rs` | `tack doctor`: checks the overlay, grab (capture protocol, grim, portal), clipboard, toasts, OCR, config, and keys. |
 | `config_cmd.rs` | `tack config get` (JSON) and `set KEY VALUE…`: checked, written with `config::set_keys`. |
 | `capture/mod.rs` | `tack capture`: grab, overlay, then save, copy, pin, or edit. The toast runs as `tack toast FILE`. |
-| `capture/grab.rs` | One still image of the desktop: `grim -t ppm`, else the screenshot portal. Crops regions at full resolution. |
+| `capture/grab.rs` | One still image of the desktop: `wlcopy.rs`, else `grim -t ppm`, else the screenshot portal. Crops regions at full resolution. |
+| `capture/wlcopy.rs` | The standard Wayland capture protocols (ext-image-capture-source, ext-image-copy-capture): each monitor into shared memory, painted at its xdg-output place. Pure Rust (wayland-client), deadlines on every wait. |
 | `capture/overlay.rs` | The overlay: a layer surface per monitor (fullscreen window without layer shell). The screen is one texture; shade, border, and handles are GSK nodes. |
 | `capture/select.rs` | Region geometry: new, move, resize, nudge, snap. Tested without a display. |
 | `capture/keys.rs` | Overlay keys like `Ctrl+C`. |

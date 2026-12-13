@@ -41,29 +41,46 @@ impl Shot {
     }
 }
 
+/// One way to grab the whole desktop.
+type Method<'a> = dyn Fn() -> Result<ImageSurface, String> + 'a;
+
 /// Grabs the desktop. `layout` is the logical box around every monitor.
-/// TACK_GRAB=portal skips grim, to try the portal on a wlroots desktop.
+///
+/// In order: the standard capture protocol (ext-image-copy-capture:
+/// COSMIC, newer wlroots desktops), grim (wlroots screencopy), then the
+/// desktop's screenshot portal (GNOME, older COSMIC; slowest, since it
+/// writes a PNG). TACK_GRAB=copy, grim, or portal uses only that one.
 pub fn grab(layout: Rect) -> Result<Shot, String> {
-    let portal_only = std::env::var("TACK_GRAB").is_ok_and(|v| v == "portal");
-    let t = Instant::now();
-    let grimmed = if portal_only {
-        Err("skipped (TACK_GRAB=portal)".to_string())
-    } else {
-        grim()
-    };
-    let surface = match grimmed {
-        Ok(s) => {
-            debug(&format!("grim: {} ms", t.elapsed().as_millis()));
-            s
+    let only = std::env::var("TACK_GRAB").ok();
+    let wanted = |m: &str| only.as_deref().is_none_or(|o| o == m);
+    let mut why = Vec::new();
+    let mut surface = None;
+    let methods: [(&str, &Method); 3] = [
+        ("copy", &|| super::wlcopy::grab(layout)),
+        ("grim", &grim),
+        ("portal", &portal),
+    ];
+    for (name, method) in methods {
+        if !wanted(name) {
+            continue;
         }
-        Err(grim_err) => {
-            debug(&format!(
-                "grim failed in {} ms: {grim_err}",
-                t.elapsed().as_millis()
-            ));
-            portal().map_err(|e| format!("{grim_err}; screenshot portal: {e}"))?
+        let t = Instant::now();
+        match method() {
+            Ok(s) => {
+                debug(&format!("{name}: {} ms", t.elapsed().as_millis()));
+                surface = Some(s);
+                break;
+            }
+            Err(e) => {
+                debug(&format!(
+                    "{name} failed in {} ms: {e}",
+                    t.elapsed().as_millis()
+                ));
+                why.push(format!("{name}: {e}"));
+            }
         }
-    };
+    }
+    let surface = surface.ok_or_else(|| why.join("; "))?;
     let scale = if layout.w > 0.0 {
         surface.width() as f64 / layout.w
     } else {

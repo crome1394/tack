@@ -21,6 +21,9 @@ All notable changes to Tack. The format follows
   were only offered when something required was missing), and sets up the
   capture keys: added to COSMIC's shortcuts on Pop!_OS, printed for
   Hyprland (`scripts/keybinds.sh`). `--no-ocr`, `--no-keys`.
+- Capture grabs the screen with the standard Wayland capture protocol
+  (ext-image-copy-capture) first: about 15 ms, against 0.7 s through
+  COSMIC's screenshot portal. grim and the portal remain fallbacks.
 - `tack doctor`: what capture and OCR can use on this desktop (overlay,
   screen grab, clipboard, toasts, OCR languages, config, keys).
   `TACK_DEBUG=1` prints capture timings.

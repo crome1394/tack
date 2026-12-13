@@ -25,8 +25,9 @@ Goals, in priority order:
   gear). One file per page (`general.rs`, `capture.rs`, `ocr.rs`) and
   `keybutton.rs` for recording keys. Save writes keys with
   `config::set_keys`, keeping the rest of the file as it is.
-- `src/capture/`: `tack capture`. `grab.rs` grabs the screen (grim, else
-  the screenshot portal); `select.rs` is the region geometry; `keys.rs`
+- `src/capture/`: `tack capture`. `grab.rs` grabs the screen (the
+  ext-image-copy-capture protocol in `wlcopy.rs`, else grim, else the
+  screenshot portal; `TACK_GRAB` forces one); `select.rs` is the region geometry; `keys.rs`
   parses overlay keys; `overlay.rs` is the overlay (layer shell when the
   `layer-shell` feature is on); `hypr.rs` asks hyprctl for windows;
   `ocr.rs` reads text with tesseract (`tack ocr`);

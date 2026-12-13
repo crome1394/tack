@@ -19,6 +19,7 @@ pub(crate) mod keys;
 mod ocr;
 mod overlay;
 mod select;
+mod wlcopy;
 
 use crate::cli::{CaptureAction, CaptureMode, Cli};
 use crate::config::{self, Capture, Settings};
