@@ -12,18 +12,19 @@ pub struct Key {
     pub text: String,
 }
 
-const NAMED: [(&str, &str); 11] = [
-    ("return", "Return"),
-    ("enter", "Enter"),
-    ("space", "Space"),
-    ("tab", "Tab"),
-    ("backspace", "BackSpace"),
-    ("escape", "Escape"),
-    ("esc", "Escape"),
-    ("delete", "Delete"),
-    ("insert", "Insert"),
-    ("home", "Home"),
-    ("end", "End"),
+/// (written, XKB name, shown)
+const NAMED: [(&str, &str, &str); 11] = [
+    ("return", "Return", "Return"),
+    ("enter", "KP_Enter", "Enter"),
+    ("space", "space", "Space"),
+    ("tab", "Tab", "Tab"),
+    ("backspace", "BackSpace", "Backspace"),
+    ("escape", "Escape", "Escape"),
+    ("esc", "Escape", "Escape"),
+    ("delete", "Delete", "Delete"),
+    ("insert", "Insert", "Insert"),
+    ("home", "Home", "Home"),
+    ("end", "End", "End"),
 ];
 
 fn mod_mask() -> gdk::ModifierType {
@@ -66,12 +67,7 @@ pub fn parse(spec: &str) -> Option<Key> {
     {
         (format!("F{n}"), format!("F{n}"))
     } else {
-        let (_, xkb) = NAMED.iter().find(|(k, _)| *k == low)?;
-        let shown = if *xkb == "BackSpace" {
-            "Backspace"
-        } else {
-            xkb
-        };
+        let (_, xkb, shown) = NAMED.iter().find(|(k, _, _)| *k == low)?;
         (xkb.to_string(), shown.to_string())
     };
     let keyval = gdk::Key::from_name(&xkb)?;
@@ -111,6 +107,9 @@ mod tests {
         );
         assert_eq!(parse("Return").unwrap().keyval, gdk::Key::Return);
         assert_eq!(parse("esc").unwrap().text, "Escape");
+        assert_eq!(parse("Space").unwrap().keyval, gdk::Key::space);
+        assert_eq!(parse("enter").unwrap().keyval, gdk::Key::KP_Enter);
+        assert_eq!(parse("Backspace").unwrap().text, "Backspace");
         assert_eq!(parse("F12").unwrap().keyval, gdk::Key::F12);
         assert_eq!(parse("7").unwrap().keyval, gdk::Key::_7);
         for bad in [
