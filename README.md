@@ -9,15 +9,17 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/rust-1.93%2B-orange?logo=rust" alt="Rust 1.93+">
   <img src="https://img.shields.io/badge/GTK-4.14%2B-4a86cf?logo=gtk" alt="GTK 4.14+">
-  <img src="https://img.shields.io/badge/Wayland-Hyprland%20%7C%20COSMIC%20%7C%20wlroots-ffbc00?logo=wayland" alt="Wayland: Hyprland, COSMIC, and wlroots">
+  <img src="https://img.shields.io/badge/Wayland-Hyprland%20%7C%20COSMIC%20%7C%20KDE%20%7C%20GNOME-ffbc00?logo=wayland" alt="Wayland: Hyprland, COSMIC, KDE, and GNOME">
   <img src="https://img.shields.io/badge/Arch-supported-1793d1?logo=archlinux" alt="Arch supported">
   <img src="https://img.shields.io/badge/Ubuntu-24.04%2B-e95420?logo=ubuntu" alt="Ubuntu 24.04+">
+  <img src="https://img.shields.io/badge/Fedora-45%2B-51a2da?logo=fedora" alt="Fedora 45+">
 </p>
 
-Tack is a fast screenshot editor for Wayland, written in Rust and GTK4. It
-brings flameshot's quick markup and **pinned images that float over your
-work** to Hyprland, COSMIC, and other wlroots compositors, and it speaks satty's
-command line, so it drops into the capture script you already have.
+Tack is a fast screenshot tool for Wayland, written in Rust and GTK4.
+Capture a region, draw on it, then save it, copy it, **pin it over your
+work**, or read its text (OCR). It runs on Hyprland, COSMIC, KDE Plasma, and
+GNOME, and it speaks satty's command line, so it drops into the capture
+script you already have.
 
 <p align="center">
   <img src="docs/screenshots/editor.png" width="49%" alt="The Tack editor with its tool bar under the image">
