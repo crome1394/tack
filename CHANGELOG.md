@@ -11,8 +11,9 @@ All notable changes to Tack. The format follows
   window (Hyprland), then adjust it (move, resize from edges and corners,
   arrows nudge) before it is saved. A toolbar under the region and keys
   (set in `[capture.keys]`) save + copy, copy, save, pin, or edit. The
-  "Screenshot saved" toast has Edit, Open, and Pin. Grabs with grim, else
-  the desktop's screenshot portal. The overlay is a layer surface where
+  "Screenshot saved" toast has Edit, Open, and Pin. Grabs with the
+  standard capture protocol, else grim, else the desktop's screenshot
+  portal. The overlay is a layer surface where
   gtk4-layer-shell is available, else a fullscreen window.
 - `tack ocr` and a Text button in `tack capture`: read a region's text
   with tesseract, copy it, show its start in a toast, and optionally hand

@@ -112,11 +112,15 @@ tack --filename "$f" --output-filename "$f" \
 | Middle-click | Color ring |
 | Scroll / Ctrl+scroll | Zoom / size |
 | Shift while drawing | Snap lines to 45°, make squares and circles |
+| [ / ] | Smaller / larger |
 | F | Fill shapes |
 | Space+drag | Pan |
-| Ctrl+Z, Ctrl+Shift+Z | Undo, redo |
-| Ctrl+C, Ctrl+S, Ctrl+P | Copy, save, pin |
-| Enter / Esc | Copy (configurable) / close |
+| Ctrl+plus, Ctrl+minus, Ctrl+0, Ctrl+1 | Zoom in, out, fit, 1:1 |
+| Delete, Backspace | Delete the selected mark |
+| Tab | Hide or show the tool bar |
+| Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y | Undo, redo |
+| Ctrl+C, Ctrl+S, Ctrl+Shift+S, Ctrl+P | Copy, save, save as, pin |
+| Enter / Esc | Copy / close (both configurable) |
 | Gear in the header | Settings: default color, size, and view |
 
 | Pins | |
@@ -124,4 +128,4 @@ tack --filename "$f" --output-filename "$f" \
 | Drag | Move |
 | Scroll | Fade |
 | Double-click, Esc, your close keybind | Close |
-| Right-click | Copy, save, edit, close all |
+| Right-click | Copy, save to Pictures, edit, close, close all |

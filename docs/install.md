@@ -116,8 +116,8 @@ these differences:
 
 Run `tack doctor`. It checks what capture and OCR can use on this desktop
 (overlay, screen grab, clipboard, toasts, OCR languages, the config file,
-and your capture keys) and exits non-zero if something is broken. It takes
-no screenshot.
+and your capture keys) and exits non-zero if something is broken. It saves
+nothing: its test grabs of the screen are thrown away.
 
 If capturing is slow, `TACK_DEBUG=1 tack capture` prints how the screen
 was grabbed and how long each step took, up to the overlay's first frame.

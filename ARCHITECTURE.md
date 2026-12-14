@@ -1,32 +1,38 @@
 # Architecture
 
-Tack is one Rust binary with two modes: the **editor** (`tack -f shot.png`)
-and the **pin service** (`tack pin shot.png`). Both use GTK4 and cairo.
-Nothing runs in the background when no editor or pin is open.
+Tack is one Rust binary. The command picks what it does: the **editor**
+(`tack -f shot.png`), **capture** (`tack capture`, `tack ocr`), the **pin
+service** (`tack pin shot.png`), and small helpers (`tack settings`,
+`tack doctor`, `tack config`, and `tack toast`, which capture starts).
+They use GTK4 and cairo. Nothing runs in the background when no editor,
+capture, or pin is open.
 
 ```
-                 ┌──────────── tack ────────────┐
- command line ──▶│ main.rs → cli.rs (clap)      │
-                 └──────┬───────────────┬───────┘
-                        │               │ `pin` subcommand
-                 config.rs              ▼
-              (flags > file > defaults)  pin.rs ── one process per session,
-                        │                          extra `tack pin` calls hand
-                        ▼                          their files over D-Bus
-                    editor/ ──── Pin action ──────▶ (saves a PNG to
-                        │                          $XDG_RUNTIME_DIR/tack first)
-          ┌─────────────┼──────────────┐
-     image_io.rs   clipboard.rs    notify.rs
-   (load, atomic   (copy command,  (notify-send)
-     save)          wl-copy, GTK)
+                  ┌──────────────── tack ─────────────────┐
+ command line ───▶│ main.rs → cli.rs (clap) → config.rs   │
+                  │           (flags > file > defaults)   │
+                  └───┬───────────────┬───────────────┬───┘
+                      │ -f FILE       │ capture, ocr  │ pin
+                      ▼               ▼               ▼
+                   editor/ ◀─Edit── capture/ ──Pin──▶ pin.rs
+                      │          grab, overlay,      one process per session;
+                      │          marks (editor       more `tack pin` calls hand
+                      │          tools), ocr         their files over D-Bus
+          ┌───────────┼──────────────┐
+     image_io.rs  clipboard.rs   notify.rs
+   (load, atomic  (copy command, (notify-send)
+     save)         wl-copy, GTK)
 ```
+
+The editor's Pin action and capture's Pin both save a PNG to
+`$XDG_RUNTIME_DIR/tack` and hand it to the pin service.
 
 ## Modules
 
 | Module | Job |
 |---|---|
-| `main.rs` | Picks the editor or the pin service. |
-| `cli.rs` | Satty-compatible flags and the `pin` subcommand. |
+| `main.rs` | Picks the editor, capture, OCR, pins, or a helper from the command line. |
+| `cli.rs` | Satty-compatible flags and the subcommands (`capture`, `ocr`, `pin`, `settings`, `doctor`, `config`, `toast`). |
 | `config.rs` | Reads `~/.config/tack/config.toml` and merges it under the flags into `Settings`. Writes the settings window's keys back. |
 | `image_io.rs` | Loads images through gdk-pixbuf; encodes and writes them atomically (temp file, then rename). |
 | `clipboard.rs` | Copies images and text: the configured command, else `wl-copy`, else GTK's clipboard. |
@@ -86,7 +92,8 @@ All pins live in one GTK application (`io.github.crome1394.Tack.Pins`). A
 second `tack pin` finds the running one over D-Bus, hands it the files,
 and exits. The service exits when its last pin closes. Pins use GTK's
 cairo renderer, which saves about 40 MB over the GPU renderer for still
-images. Pin files made by the editor are deleted when their pin closes.
+images. Pin files made by the editor or by capture are deleted when their
+pin closes.
 
 ## Rules that shape the code
 

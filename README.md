@@ -34,7 +34,7 @@ command line, so it drops into the capture script you already have.
 | **Color ring** | Middle-click for your palette in a ring around the pointer, plus a full color picker. |
 | **Settings** | A settings window (the gear, `tack settings`, or Tack Settings in your launcher) for the editor defaults, capture folder and keys, and OCR languages. |
 | **Satty-compatible** | Swap `satty` for `tack` and keep your flags. |
-| **Lean** | A 1.4 MB binary that opens instantly. Nothing runs when no editor or pin is open. |
+| **Lean** | A 2.3 MB binary that opens instantly. Nothing runs when no editor or pin is open. |
 
 ## Quick start
 

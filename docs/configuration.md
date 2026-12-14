@@ -9,7 +9,7 @@ or open **Tack Settings** from your app launcher. Three pages:
 
 | Page | Sets | Config keys |
 |---|---|---|
-| Editor | Default color, size, and whether images open at 1:1 or fit | `[general]` `default-color`, `default-size`, `default-view` |
+| Editor | Default color, size, and whether images open at 1:1 or fit. The color, size, and `[colors]` palette also apply to drawing while capturing | `[general]` `default-color`, `default-size`, `default-view` |
 | Capture | Save folder, file name, the toast, adjusting the region, and the overlay keys (click a key, then press the new one) | `[capture]`, `[capture.keys]` |
 | OCR | Languages (from `tesseract --list-langs`), copying, the toast, and a program for the text | `[ocr]` |
 

@@ -13,8 +13,9 @@ Goals, in priority order:
 4. Satty compatibility for the flags a capture script uses.
 
 ## Layout
-- `src/main.rs`: picks the editor or the pin service from the command line.
-- `src/cli.rs`: flags (satty-compatible) and the `pin` subcommand.
+- `src/main.rs`: picks the editor, capture, OCR, pins, or a helper
+  (`settings`, `doctor`, `config`, `toast`) from the command line.
+- `src/cli.rs`: flags (satty-compatible) and the subcommands.
 - `src/config.rs`: `~/.config/tack/config.toml`, merged under the flags.
 - `src/editor/`: the editor. `doc.rs` holds the image, annotations, and undo
   history; `shapes.rs` draws annotations; `effects.rs` pixelates and blurs;
