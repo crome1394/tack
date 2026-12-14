@@ -313,6 +313,9 @@ fn relayout(ui: &ScreenUi) {
     ui.hint.set_visible(view.sel.rect.is_none());
     match view.sel.rect.filter(|_| !view.sel.dragging) {
         Some(r) => {
+            // GTK measures a hidden widget as 0 wide, which put the first
+            // toolbar at the region's right edge, off a right-hand region.
+            ui.bar.set_visible(true);
             let (_, bw, _, _) = ui.bar.measure(gtk::Orientation::Horizontal, -1);
             let (_, bh, _, _) = ui.bar.measure(gtk::Orientation::Vertical, bw);
             let (sw, sh) = (ui.area.w as i32, ui.area.h as i32);
@@ -327,7 +330,6 @@ fn relayout(ui: &ScreenUi) {
                 r.bottom() as i32 - bh - BAR_GAP
             };
             ui.fixed.move_(&ui.bar, x as f64, y as f64);
-            ui.bar.set_visible(true);
         }
         None => ui.bar.set_visible(false),
     }

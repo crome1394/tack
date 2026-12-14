@@ -46,6 +46,8 @@ All notable changes to Tack. The format follows
 - Needs Rust 1.93 or newer and, where packaged, gtk4-layer-shell.
 
 ### Fixed
+- Capture toolbar: no longer off the screen for a region on the right; it
+  was measured while hidden, as 0 wide.
 - `make install` no longer installs a stale binary: it rebuilds when the
   sources changed. Under `sudo` it asks you to run `make` first instead
   of building as root.
