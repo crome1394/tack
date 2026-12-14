@@ -120,7 +120,10 @@ and your capture keys) and exits non-zero if something is broken. It takes
 no screenshot.
 
 If capturing is slow, `TACK_DEBUG=1 tack capture` prints how the screen
-was grabbed and how long each step took.
+was grabbed and how long each step took, up to the overlay's first frame.
+The overlay draws with GTK's GL renderer: the default Vulkan renderer took
+almost a second to start on Pop!_OS 26.04. To try another, set it yourself,
+for example `GSK_RENDERER=cairo tack capture`; Tack keeps yours.
 
 Tack leans on standard interfaces so updates don't break it: the
 wlr-layer-shell protocol (checked at run time, else a fullscreen

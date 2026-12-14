@@ -32,9 +32,11 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 pub fn run(cli: &Cli, mode: CaptureMode, action: CaptureAction) -> ExitCode {
     grab::start_clock();
+    choose_renderer();
     let path = cli
         .config
         .clone()
@@ -109,6 +111,32 @@ pub fn run(cli: &Cli, mode: CaptureMode, action: CaptureAction) -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => fail(&e),
     }
+}
+
+/// Set when choose_renderer() picked the renderer, so the programs we
+/// start get GTK's own choice back.
+static RENDERER_SET: AtomicBool = AtomicBool::new(false);
+
+/// The overlay must appear at once. GTK's Vulkan renderer can take most
+/// of a second to start (885 ms on Pop!_OS 26.04) where GL takes about
+/// 100 ms, and GL still draws a large monitor smoothly while dragging.
+/// GSK_RENDERER set by the user wins.
+fn choose_renderer() {
+    if std::env::var_os("GSK_RENDERER").is_some() {
+        return;
+    }
+    // SAFETY: called before GTK starts, while this is the only thread.
+    unsafe { std::env::set_var("GSK_RENDERER", "gl") };
+    RENDERER_SET.store(true, Ordering::Relaxed);
+}
+
+/// A command for a program that should use GTK's default renderer.
+fn child(program: impl AsRef<std::ffi::OsStr>) -> Command {
+    let mut cmd = Command::new(program);
+    if RENDERER_SET.load(Ordering::Relaxed) {
+        cmd.env_remove("GSK_RENDERER");
+    }
+    cmd
 }
 
 /// Every monitor and where it sits, in logical pixels.
@@ -328,7 +356,7 @@ fn edit_latest(cfg: &Capture) -> Result<(), String> {
 /// The editor on `path`: Save writes back to it, Enter copies and saves.
 fn open_editor(path: &Path) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    Command::new(exe)
+    child(exe)
         .arg("--filename")
         .arg(path)
         .arg("--output-filename")
@@ -348,7 +376,7 @@ fn open_editor(path: &Path) -> Result<(), String> {
 
 fn spawn_self(args: &[&str], path: &Path) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    Command::new(exe)
+    child(exe)
         .args(args)
         .arg(path)
         .stdin(Stdio::null())
