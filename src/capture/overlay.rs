@@ -1020,11 +1020,25 @@ fn draw_overlay(
         }
     }
 
-    // The size in image pixels, above the region (inside when no room).
+    // The size in image pixels, above the region (inside when no room):
+    // large, bold, white on the accent, so it reads at a glance.
     let text = format!("{} × {}", (r.w * scale).round(), (r.h * scale).round());
     let layout = widget.create_pango_layout(Some(&text));
+    let mut font = layout
+        .context()
+        .font_description()
+        .unwrap_or_else(gtk::pango::FontDescription::new);
+    let base = if font.size() > 0 {
+        font.size()
+    } else {
+        11 * gtk::pango::SCALE
+    };
+    font.set_size(base * 4 / 3);
+    font.set_weight(gtk::pango::Weight::Bold);
+    layout.set_font_description(Some(&font));
     let (lw, lh) = layout.pixel_size();
-    let (bw, bh) = (lw as f32 + 12.0, lh as f32 + 6.0);
+    let (px, py) = (10.0, 5.0);
+    let (bw, bh) = (lw as f32 + 2.0 * px, lh as f32 + 2.0 * py);
     let bx = (r.x as f32).clamp(0.0, (w - bw).max(0.0));
     let by = if r.y as f32 >= bh + 6.0 {
         r.y as f32 - bh - 6.0
@@ -1032,12 +1046,13 @@ fn draw_overlay(
         r.y as f32 + 6.0
     };
     let bounds = graphene::Rect::new(bx, by, bw, bh);
-    s.push_rounded_clip(&gsk::RoundedRect::from_rect(bounds, 4.0));
-    s.append_color(&rgba(0.125, 0.133, 0.157, 0.92), &bounds);
+    s.push_rounded_clip(&gsk::RoundedRect::from_rect(bounds, 6.0));
+    // A deeper shade of the accent, for white text that reads.
+    s.append_color(&rgba(0.17, 0.45, 0.88, 1.0), &bounds);
     s.pop();
     s.save();
-    s.translate(&graphene::Point::new(bx + 6.0, by + 3.0));
-    s.append_layout(&layout, &rgba(0.94, 0.94, 0.94, 1.0));
+    s.translate(&graphene::Point::new(bx + px, by + py));
+    s.append_layout(&layout, &rgba(1.0, 1.0, 1.0, 1.0));
     s.restore();
 }
 
