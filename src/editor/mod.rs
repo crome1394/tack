@@ -120,6 +120,7 @@ fn build(app: &gtk::Application, editor: Editor) {
         .title(editor.settings.title.as_str())
         .decorated(editor.settings.decorated)
         .build();
+    window.add_css_class("tack-editor");
     let (w, h) = window_size(&editor);
     window.set_default_size(w, h);
 
@@ -259,7 +260,14 @@ fn build(app: &gtk::Application, editor: Editor) {
             crate::settings::open(Some(window.upcast_ref()), None, &path, Some(hook), "editor");
         }
     };
-    layout.append(&header(&window, on_settings));
+    let header = header(&window, on_settings);
+    if editor.borrow().settings.decorated {
+        // The header is the window's title bar, so no desktop adds its own
+        // above it (GNOME, COSMIC, and KDE would).
+        window.set_titlebar(Some(&header));
+    } else {
+        layout.append(&header);
+    }
     layout.append(&canvas);
     layout.append(&bar.widget);
     window.set_child(Some(&layout));

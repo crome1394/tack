@@ -53,6 +53,8 @@ All notable changes to Tack. The format follows
 - Needs Rust 1.93 or newer and, where packaged, gtk4-layer-shell.
 
 ### Fixed
+- Editor: one title bar on GNOME, COSMIC, and KDE. Tack's header is now
+  the window's title bar; the desktop added a second one above it.
 - Capture overlay: middle-click opens the color ring, as in the editor.
 - Capture overlay: the cross, move, resize, and text cursors show; they
   were set on a widget the pointer is never over.
