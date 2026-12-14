@@ -168,11 +168,10 @@ pub fn open(
             size_badge: None,
         }));
         let canvas = Canvas::new(texture, view.clone(), shot.scale, marks.clone(), s.area);
-        // A cross from the start: the cursor otherwise stays the desktop's
-        // arrow until the pointer first moves.
-        canvas.set_cursor_from_name(Some("crosshair"));
         let overlay = gtk::Overlay::new();
         overlay.set_child(Some(&canvas));
+        // A cross from the start (see set_cursor).
+        overlay.set_cursor_from_name(Some("crosshair"));
 
         let hint = gtk::Label::new(Some(&format!(
             "{}  ·  {} to cancel",
@@ -519,6 +518,16 @@ fn bar_contains(ui: &ScreenUi, x: f64, y: f64) -> bool {
             .is_some_and(|b| b.contains_point(&graphene::Point::new(x as f32, y as f32)))
 }
 
+/// Sets the pointer over the monitor. It goes on the gtk::Overlay, not the
+/// canvas: the toolbar's full-screen Fixed lies on top of the canvas, so
+/// the pointer is always over the Fixed, which takes its cursor from the
+/// Overlay. A cursor on the canvas never showed.
+fn set_cursor(ui: &ScreenUi, name: &str) {
+    if let Some(overlay) = ui.canvas.parent() {
+        overlay.set_cursor_from_name(Some(name));
+    }
+}
+
 fn cursor_for(grab: Grab) -> &'static str {
     match grab {
         Grab::New => "crosshair",
@@ -716,13 +725,12 @@ fn wire_input(shared: &Rc<Shared>, i: usize) {
             }
             if shared.marks.drawing.get() || draws_at(&shared, ui, x, y) {
                 let text = shared.marks.tool.get() == Some(Tool::Text);
-                ui.canvas
-                    .set_cursor_from_name(Some(if text { "text" } else { "crosshair" }));
+                set_cursor(ui, if text { "text" } else { "crosshair" });
                 return;
             }
             let mut v = ui.view.borrow_mut();
             let grab = v.sel.grabbed().unwrap_or_else(|| v.sel.hit(x, y));
-            ui.canvas.set_cursor_from_name(Some(cursor_for(grab)));
+            set_cursor(ui, cursor_for(grab));
             if shared.opts.smart && v.sel.rect.is_none() && v.sel.grabbed().is_none() {
                 let hover = smallest_at(x, y, &v.rects);
                 if hover != v.hover {
