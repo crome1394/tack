@@ -47,8 +47,10 @@ tack ocr                               # read a region's text and copy it
 tack pin shot.png                      # pin to the screen
 ```
 
-Works on Arch-based systems and Ubuntu-based ones from 24.04 (Pop!_OS,
-Mint, Debian 13). `install.sh` installs what's missing with pacman or apt.
+Works on Wayland: Arch-based systems, Ubuntu-based ones from 24.04
+(Pop!_OS 26.04, Mint, Debian 13), and Fedora, on Hyprland, COSMIC, KDE
+Plasma, and GNOME. `install.sh` installs what's missing with pacman, apt,
+or dnf.
 See [Install](docs/install.md) for dependencies and desktop notes.
 
 ## Documentation

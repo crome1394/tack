@@ -46,8 +46,8 @@ Goals, in priority order:
 - `src/image_io.rs`: loading and saving images.
 - `data/`: the desktop entry (`.desktop.in`, `@BINDIR@` is filled in by
   `make install`) and the app icon. `packaging/arch/`: the PKGBUILD.
-- `install.sh`: checks dependencies (pacman or apt), builds, and runs
-  `make install`. Arch-based and Ubuntu-based systems are both supported.
+- `install.sh`: checks dependencies (pacman, apt, or dnf), builds, and runs
+  `make install`. Arch-based, Ubuntu-based, and Fedora are supported.
 - `scripts/screenshots.sh`: remakes the capture screenshots in
   `docs/screenshots` from the real overlay on GTK's headless Broadway
   display (`capture/overlay_shots.rs`, an ignored test). Run it after

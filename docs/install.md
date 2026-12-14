@@ -1,14 +1,16 @@
 # Install
 
-Tack runs on **Arch-based** systems (Arch, CachyOS, EndeavourOS, Manjaro)
-and **Ubuntu-based** systems (Ubuntu, Pop!_OS, Linux Mint, Debian). It
-needs Wayland and GTK 4.14 or newer.
+Tack runs on **Arch-based** systems (Arch, CachyOS, EndeavourOS, Manjaro),
+**Ubuntu-based** systems (Ubuntu, Pop!_OS, Linux Mint, Debian), and
+**Fedora**. It needs a Wayland session and GTK 4.14 or newer; X11 isn't
+supported.
 
 | Distribution | Works from |
 |---|---|
 | Arch, CachyOS, EndeavourOS, Manjaro | Any current install |
 | Ubuntu, Kubuntu, Xubuntu | 24.04 |
-| Pop!_OS (COSMIC) | 24.04; 26.04 (new installs from the ISO) |
+| Pop!_OS (COSMIC) | 26.04 |
+| Fedora (Workstation, KDE) | 45 |
 | Linux Mint | 22 |
 | Debian | 13 (trixie) |
 
@@ -59,6 +61,12 @@ The same keys everywhere (`scripts/keybinds.sh list`):
   doesn't write the file and lists the commands to add there instead.
 - **Hyprland:** the installer prints the lines (Lua or `hyprland.conf`
   style) for you to paste into your config.
+- **GNOME:** add them in **Settings → Keyboard → View and Customize
+  Shortcuts → Custom Shortcuts**. Print is GNOME's own screenshot key:
+  remove it under **Screenshots** first, or use another key.
+- **KDE Plasma:** add them in **System Settings → Keyboard → Shortcuts →
+  Add New → Command or Script**. Print belongs to Spectacle until you
+  clear it there.
 - **Elsewhere:** bind the commands in your desktop's keyboard settings.
 
 ## Dependencies
@@ -85,6 +93,12 @@ sudo apt install build-essential pkg-config libgtk-4-dev wl-clipboard libnotify-
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 ```
 
+Fedora, in one go (the font isn't packaged: `install.sh` downloads it):
+
+```sh
+sudo dnf install rust cargo gcc make pkgconf-pkg-config gtk4-devel gtk4-layer-shell-devel wl-clipboard libnotify
+```
+
 ## Build by hand
 
 ```sh
@@ -105,12 +119,29 @@ Arch users can also build a package with `packaging/arch/PKGBUILD`
 Tack is developed on Hyprland. It works on other Wayland desktops, with
 these differences:
 
-| | Hyprland, Sway, other wlroots | GNOME (Ubuntu), COSMIC (Pop!_OS) |
+| | Hyprland, Sway, other wlroots | GNOME, KDE Plasma, COSMIC |
 |---|---|---|
 | Editor, tools, settings, copy, save | Yes | Yes |
-| `tack capture`, `tack ocr` | Yes | Yes. Overlay above every window on Pop!_OS 26.04; on 24.04 (no layer shell package) it is a fullscreen window. Click-a-window is Hyprland only: elsewhere smart is a region. Grabs with the standard capture protocol (COSMIC, Hyprland), else grim, else the screenshot portal |
+| `tack capture`, `tack ocr` | Yes | Yes. Click-a-window is Hyprland only: elsewhere smart is a region. GNOME and KDE grab through the screenshot portal, which asks once for permission |
 | Pins float without a border | With the [window rules](configuration.md#hyprland) | Pins open as normal windows. Use the window menu's **Always on Top** if it has one |
 | `tack pin --at X,Y` | Hyprland only | Ignored: the pin opens where the desktop puts it |
+
+### Tested
+
+Tack is developed on CachyOS. The others were fresh installs in a VM, then
+`install.sh`, `tack doctor`, and a capture
+with drawing, the color ring, save, copy, the toast, and the editor.
+
+| System | Overlay | Screen grab |
+|---|---|---|
+| CachyOS, Hyprland | layer shell | capture protocol |
+| Pop!_OS 26.04, COSMIC | layer shell | capture protocol, about 15 ms |
+| Fedora 45, KDE Plasma | layer shell | portal (asks once) |
+| Fedora 45, GNOME | fullscreen window | portal (asks once), about 60 ms |
+| Ubuntu 24.04, GNOME | fullscreen window (no layer shell package) | portal (asks once), about 90 ms |
+
+GNOME has no layer shell, so its overlay is a fullscreen window, and its
+first capture shows **Allow Apps to Take Screenshots?**: choose Allow.
 
 ## After a system update
 
