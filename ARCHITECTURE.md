@@ -38,6 +38,7 @@ Nothing runs in the background when no editor or pin is open.
 | `capture/grab.rs` | One still image of the desktop: `wlcopy.rs`, else `grim -t ppm`, else the screenshot portal. Crops regions at full resolution. |
 | `capture/wlcopy.rs` | The standard Wayland capture protocols (ext-image-capture-source, ext-image-copy-capture): each monitor into shared memory, painted at its xdg-output place. Pure Rust (wayland-client), deadlines on every wait. |
 | `capture/overlay.rs` | The overlay: a layer surface per monitor (fullscreen window without layer shell). The screen is one texture; shade, border, and handles are GSK nodes. |
+| `capture/marks.rs` | Drawing on the region: one editor `Editor` over the whole shot, a view per monitor, exported cropped to the region. |
 | `capture/select.rs` | Region geometry: new, move, resize, nudge, snap. Tested without a display. |
 | `capture/keys.rs` | Overlay keys like `Ctrl+C`. |
 | `capture/ocr.rs` | `tack ocr` and Text: tesseract, then copy, the toast, and an optional program. |

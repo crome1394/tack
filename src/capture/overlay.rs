@@ -3,10 +3,13 @@
 //! or corner, arrows nudge). A key or a toolbar button under the region
 //! finishes. The screen is drawn as one GPU texture and the shade, border,
 //! and handles as GSK nodes, so dragging stays smooth on big monitors.
+//! A row of the editor's tools draws on the region first (`marks.rs`).
 
 use super::grab::Shot;
 use super::keys::{self, Key};
+use super::marks::{self, Marks};
 use super::select::{Grab, Rect, Selection, smallest_at};
+use crate::editor::doc::Tool;
 use gtk::subclass::prelude::*;
 use gtk::{gdk, glib, graphene, gsk, prelude::*};
 use std::cell::{Cell, RefCell};
@@ -108,10 +111,15 @@ struct ScreenUi {
     bar: gtk::Box,
     hint: gtk::Label,
     area: Rect,
+    /// The tool buttons (None: adjust the region) and color swatches,
+    /// marked "on" by sync_tools.
+    tools: RefCell<Vec<(Option<Tool>, gtk::Button)>>,
+    swatches: RefCell<Vec<gtk::Button>>,
 }
 
 struct Shared {
     screens: Vec<ScreenUi>,
+    marks: Rc<Marks>,
     opts: Opts,
     done: Done,
     finished: Cell<bool>,
@@ -129,9 +137,10 @@ pub fn open(
     screens: Vec<Screen>,
     rects: &[Rect],
     opts: Opts,
+    marks: Rc<Marks>,
     done: Done,
 ) -> Option<Handle> {
-    install_css();
+    install_css(&marks.palette);
     let mut uis = Vec::new();
     for s in screens {
         let texture = match screen_texture(shot, s.area) {
@@ -147,7 +156,7 @@ pub fn open(
             hover: None,
             rects: local,
         }));
-        let canvas = Canvas::new(texture, view.clone(), shot.scale);
+        let canvas = Canvas::new(texture, view.clone(), shot.scale, marks.clone(), s.area);
         let overlay = gtk::Overlay::new();
         overlay.set_child(Some(&canvas));
 
@@ -163,7 +172,7 @@ pub fn open(
         overlay.add_overlay(&hint);
 
         let fixed = gtk::Fixed::new();
-        let bar = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+        let bar = gtk::Box::new(gtk::Orientation::Vertical, 4);
         bar.add_css_class("tack-capture-bar");
         bar.set_visible(false);
         fixed.put(&bar, 0.0, 0.0);
@@ -185,6 +194,8 @@ pub fn open(
             bar,
             hint,
             area: s.area,
+            tools: RefCell::new(Vec::new()),
+            swatches: RefCell::new(Vec::new()),
         });
     }
     if uis.is_empty() {
@@ -193,11 +204,13 @@ pub fn open(
     }
     let shared = Rc::new(Shared {
         screens: uis,
+        marks,
         opts,
         done,
         finished: Cell::new(false),
     });
     for i in 0..shared.screens.len() {
+        build_tools(&shared, i);
         build_bar(&shared, i);
         wire_input(&shared, i);
         let window = &shared.screens[i].window;
@@ -212,6 +225,7 @@ pub fn open(
         super::grab::debug(&format!("overlay {i} built, presenting"));
         window.present();
     }
+    sync_tools(&shared);
     super::grab::debug("overlay presented");
     Some(Handle { _shared: shared })
 }
@@ -260,6 +274,8 @@ fn screen_texture(shot: &Shot, area: Rect) -> Result<gdk::Texture, String> {
 
 fn build_bar(shared: &Rc<Shared>, i: usize) {
     let ui = &shared.screens[i];
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+    ui.bar.append(&row);
     let k = &shared.opts.keys;
     let mut items = vec![(Choice::Default, shared.opts.main_label.as_str(), &k.capture)];
     for (choice, label, key) in [
@@ -280,30 +296,155 @@ fn build_bar(shared: &Rc<Shared>, i: usize) {
         let key_label = gtk::Label::new(Some(&key.text));
         key_label.add_css_class("key");
         col.append(&key_label);
-        let button = gtk::Button::new();
+        let button = bar_button();
         button.set_child(Some(&col));
-        button.set_can_focus(false);
-        button.set_focus_on_click(false);
-        button.set_cursor_from_name(Some("pointer"));
         if choice == Choice::Default {
             button.add_css_class("main");
         }
-        // Acts on press, not on release: a click whose release lands a
-        // pixel off the button (a theme that shifts a pressed button, a
-        // shaky hand) would otherwise do nothing.
-        let press = gtk::GestureClick::new();
-        press.set_button(gdk::BUTTON_PRIMARY);
-        press.set_propagation_phase(gtk::PropagationPhase::Capture);
-        let weak = Rc::downgrade(shared);
-        press.connect_pressed(move |g, _, _, _| {
-            g.set_state(gtk::EventSequenceState::Claimed);
-            if let Some(shared) = weak.upgrade() {
-                finish(&shared, Some(choice));
-            }
-        });
-        button.add_controller(press);
-        ui.bar.append(&button);
+        on_press(&button, shared, move |shared| finish(shared, Some(choice)));
+        row.append(&button);
     }
+}
+
+/// A toolbar button that never takes the keyboard.
+fn bar_button() -> gtk::Button {
+    let button = gtk::Button::new();
+    button.set_can_focus(false);
+    button.set_focus_on_click(false);
+    button.set_cursor_from_name(Some("pointer"));
+    button
+}
+
+/// Runs `act` when the button is pressed, not when it is released: a
+/// click whose release lands a pixel off the button (a theme that shifts
+/// a pressed button, a shaky hand) would otherwise do nothing.
+fn on_press(button: &gtk::Button, shared: &Rc<Shared>, act: impl Fn(&Rc<Shared>) + 'static) {
+    let press = gtk::GestureClick::new();
+    press.set_button(gdk::BUTTON_PRIMARY);
+    press.set_propagation_phase(gtk::PropagationPhase::Capture);
+    let weak = Rc::downgrade(shared);
+    press.connect_pressed(move |g, _, _, _| {
+        g.set_state(gtk::EventSequenceState::Claimed);
+        if let Some(shared) = weak.upgrade() {
+            act(&shared);
+        }
+    });
+    button.add_controller(press);
+}
+
+/// Icons are Material Design Icons from Symbols Nerd Font, as in the
+/// editor's toolbar.
+const ADJUST_ICON: &str = "\u{f0e47}";
+const UNDO_ICON: &str = "\u{f054c}";
+
+/// The row above the actions: adjust the region, the drawing tools,
+/// undo, and the palette.
+fn build_tools(shared: &Rc<Shared>, i: usize) {
+    let ui = &shared.screens[i];
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 2);
+    ui.bar.append(&row);
+    let icon = |glyph: &str, tip: &str| {
+        let b = bar_button();
+        b.set_label(glyph);
+        b.add_css_class("icon");
+        b.set_tooltip_text(Some(tip));
+        b
+    };
+
+    let mut tools = Vec::new();
+    let adjust = icon(ADJUST_ICON, "Move and resize the region");
+    on_press(&adjust, shared, |shared| pick_tool(shared, None));
+    row.append(&adjust);
+    tools.push((None, adjust));
+    for tool in marks::TOOLS {
+        let (glyph, name, _) = tool.info();
+        let b = icon(
+            glyph,
+            &format!("{name}: draw in the region. Scroll for size"),
+        );
+        on_press(&b, shared, move |shared| {
+            // The tool in use again goes back to adjusting.
+            let again = shared.marks.tool.get() == Some(tool);
+            pick_tool(shared, (!again).then_some(tool));
+        });
+        row.append(&b);
+        tools.push((Some(tool), b));
+    }
+    *ui.tools.borrow_mut() = tools;
+
+    let undo = icon(UNDO_ICON, "Undo (Ctrl+Z)");
+    undo.set_margin_start(6);
+    on_press(&undo, shared, |shared| {
+        shared.marks.editor.borrow_mut().undo();
+        redraw(shared);
+    });
+    row.append(&undo);
+
+    let mut swatches = Vec::new();
+    for (n, color) in shared.marks.palette.iter().copied().enumerate() {
+        let dot = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        dot.add_css_class("dot");
+        dot.add_css_class(&format!("c{n}"));
+        let b = bar_button();
+        b.set_child(Some(&dot));
+        b.add_css_class("swatch");
+        if n == 0 {
+            b.set_margin_start(6);
+        }
+        on_press(&b, shared, move |shared| {
+            shared.marks.editor.borrow_mut().set_color(color);
+            sync_tools(shared);
+            redraw(shared);
+        });
+        row.append(&b);
+        swatches.push(b);
+    }
+    *ui.swatches.borrow_mut() = swatches;
+}
+
+fn pick_tool(shared: &Rc<Shared>, tool: Option<Tool>) {
+    {
+        let mut e = shared.marks.editor.borrow_mut();
+        e.finish_text();
+        if let Some(t) = tool {
+            e.set_tool(t);
+        }
+    }
+    shared.marks.tool.set(tool);
+    sync_tools(shared);
+    redraw(shared);
+}
+
+/// Marks the tool in use and the current color on every monitor's bar.
+fn sync_tools(shared: &Shared) {
+    let tool = shared.marks.tool.get();
+    let color = shared.marks.editor.borrow().color;
+    let set = |b: &gtk::Button, on: bool| {
+        if on {
+            b.add_css_class("on");
+        } else {
+            b.remove_css_class("on");
+        }
+    };
+    for ui in &shared.screens {
+        for (t, b) in ui.tools.borrow().iter() {
+            set(b, *t == tool);
+        }
+        for (b, c) in ui.swatches.borrow().iter().zip(&shared.marks.palette) {
+            set(b, *c == color);
+        }
+    }
+}
+
+fn redraw(shared: &Shared) {
+    for ui in &shared.screens {
+        ui.canvas.queue_draw();
+    }
+}
+
+/// With a tool in use, a press inside the region draws.
+fn draws_at(shared: &Shared, ui: &ScreenUi, x: f64, y: f64) -> bool {
+    shared.marks.tool.get().is_some() && ui.view.borrow().sel.rect.is_some_and(|r| r.contains(x, y))
 }
 
 /// Places the toolbar below the region (else above, else inside) and shows
@@ -414,6 +555,15 @@ fn wire_input(shared: &Rc<Shared>, i: usize) {
                 g.set_state(gtk::EventSequenceState::Denied);
                 return;
             }
+            let draw = draws_at(&shared, ui, x, y);
+            shared.marks.drawing.set(draw);
+            if draw {
+                shared.marks.aim(ui.area);
+                shared.marks.editor.borrow_mut().press(x, y);
+                ui.canvas.queue_draw();
+                return;
+            }
+            shared.marks.editor.borrow_mut().finish_text();
             // One region at a time, on the monitor you press on.
             for (j, other) in shared.screens.iter().enumerate() {
                 if j != i && other.view.borrow().sel.rect.is_some() {
@@ -437,15 +587,41 @@ fn wire_input(shared: &Rc<Shared>, i: usize) {
             let Some((x, y)) = g.start_point() else {
                 return;
             };
+            if shared.marks.drawing.get() {
+                let square = g
+                    .current_event_state()
+                    .contains(gdk::ModifierType::SHIFT_MASK);
+                shared
+                    .marks
+                    .editor
+                    .borrow_mut()
+                    .motion(x + dx, y + dy, square);
+                ui.canvas.queue_draw();
+                return;
+            }
             ui.view.borrow_mut().sel.drag(x + dx, y + dy);
             relayout(ui);
         });
     }
     {
         let weak = Rc::downgrade(shared);
-        drag.connect_drag_end(move |g, _, _| {
+        drag.connect_drag_end(move |g, dx, dy| {
             let Some(shared) = weak.upgrade() else { return };
             let ui = &shared.screens[i];
+            if shared.marks.drawing.replace(false) {
+                if let Some((x, y)) = g.start_point() {
+                    let square = g
+                        .current_event_state()
+                        .contains(gdk::ModifierType::SHIFT_MASK);
+                    shared
+                        .marks
+                        .editor
+                        .borrow_mut()
+                        .release(x + dx, y + dy, square);
+                }
+                ui.canvas.queue_draw();
+                return;
+            }
             let picked = {
                 let mut v = ui.view.borrow_mut();
                 let grabbed = v.sel.grabbed();
@@ -481,6 +657,7 @@ fn wire_input(shared: &Rc<Shared>, i: usize) {
                 finish(&shared, None);
             } else if g.current_button() == gdk::BUTTON_PRIMARY
                 && n == 2
+                && shared.marks.tool.get().is_none()
                 && ui.view.borrow().sel.hit(x, y) == Grab::Move
             {
                 finish(&shared, Some(Choice::Default));
@@ -495,6 +672,12 @@ fn wire_input(shared: &Rc<Shared>, i: usize) {
         motion.connect_motion(move |_, x, y| {
             let Some(shared) = weak.upgrade() else { return };
             let ui = &shared.screens[i];
+            if shared.marks.drawing.get() || draws_at(&shared, ui, x, y) {
+                let text = shared.marks.tool.get() == Some(Tool::Text);
+                ui.canvas
+                    .set_cursor_from_name(Some(if text { "text" } else { "crosshair" }));
+                return;
+            }
             let mut v = ui.view.borrow_mut();
             let grab = v.sel.grabbed().unwrap_or_else(|| v.sel.hit(x, y));
             ui.canvas.set_cursor_from_name(Some(cursor_for(grab)));
@@ -509,6 +692,27 @@ fn wire_input(shared: &Rc<Shared>, i: usize) {
         });
     }
     target.add_controller(motion);
+
+    // Scroll: the size of what the tool draws.
+    let scroll = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::VERTICAL);
+    {
+        let weak = Rc::downgrade(shared);
+        scroll.connect_scroll(move |_, _, dy| {
+            let Some(shared) = weak.upgrade() else {
+                return glib::Propagation::Proceed;
+            };
+            if dy == 0.0 || shared.marks.tool.get().is_none() {
+                return glib::Propagation::Proceed;
+            }
+            let mut e = shared.marks.editor.borrow_mut();
+            let size = e.size - dy.signum();
+            e.set_size(size);
+            drop(e);
+            redraw(&shared);
+            glib::Propagation::Stop
+        });
+    }
+    target.add_controller(scroll);
 
     let keys_ctl = gtk::EventControllerKey::new();
     keys_ctl.set_propagation_phase(gtk::PropagationPhase::Capture);
@@ -526,6 +730,10 @@ fn wire_input(shared: &Rc<Shared>, i: usize) {
 }
 
 fn on_key(shared: &Rc<Shared>, keyval: gdk::Key, state: gdk::ModifierType) {
+    if marks_key(shared, keyval, state) {
+        redraw(shared);
+        return;
+    }
     let k = &shared.opts.keys;
     if keys::matches(&k.cancel, keyval, state) {
         finish(shared, None);
@@ -564,9 +772,40 @@ fn on_key(shared: &Rc<Shared>, keyval: gdk::Key, state: gdk::ModifierType) {
     }
 }
 
-fn install_css() {
-    let css = gtk::CssProvider::new();
-    css.load_from_string(
+/// Keys for the marks: typing text takes every key but Ctrl ones, as in
+/// the editor; Ctrl+Z undoes and Ctrl+Shift+Z or Ctrl+Y redoes. True when
+/// the key was used.
+fn marks_key(shared: &Shared, keyval: gdk::Key, state: gdk::ModifierType) -> bool {
+    let ctrl = state.contains(gdk::ModifierType::CONTROL_MASK);
+    let shift = state.contains(gdk::ModifierType::SHIFT_MASK);
+    let mut e = shared.marks.editor.borrow_mut();
+    if e.editing_text() && !ctrl {
+        match keyval {
+            gdk::Key::Escape => e.cancel_text(),
+            gdk::Key::Return | gdk::Key::KP_Enter if shift => e.type_text("\n"),
+            gdk::Key::Return | gdk::Key::KP_Enter => e.finish_text(),
+            gdk::Key::BackSpace => e.backspace(),
+            _ => match keyval.to_unicode().filter(|c| !c.is_control()) {
+                Some(c) => e.type_text(&c.to_string()),
+                None => return false,
+            },
+        }
+        return true;
+    }
+    if !ctrl {
+        return false;
+    }
+    match keyval.to_lower() {
+        gdk::Key::z if shift => e.redo(),
+        gdk::Key::z => e.undo(),
+        gdk::Key::y => e.redo(),
+        _ => return false,
+    };
+    true
+}
+
+fn install_css(palette: &[crate::editor::doc::Rgba]) {
+    let mut text = String::from(
         "window.tack-capture { background: black; }
          .tack-capture-hint, .tack-capture-bar {
              background: rgba(32, 34, 40, 0.92); color: #f0f0f0; border-radius: 8px; }
@@ -581,8 +820,20 @@ fn install_css() {
          .tack-capture-bar button.main { background: alpha(white, 0.18); font-weight: bold; }
          .tack-capture-bar button.main:hover { background: #4c9bff; }
          .tack-capture-bar .key { font-size: 0.75em; color: #a0a4ad; font-weight: normal; }
-         .tack-capture-bar button:hover .key { color: #f0f0f0; }",
+         .tack-capture-bar button:hover .key { color: #f0f0f0; }
+         .tack-capture-bar button.icon {
+             font-family: \"Symbols Nerd Font\"; font-size: 17px; padding: 3px 7px; }
+         .tack-capture-bar button.on { background: alpha(#4c9bff, 0.55); }
+         .tack-capture-bar button.swatch { padding: 3px 4px; }
+         .tack-capture-bar .dot {
+             min-width: 14px; min-height: 14px; border-radius: 9px;
+             border: 2px solid alpha(white, 0.25); }
+         .tack-capture-bar button.on .dot { border-color: white; }
+         .tack-capture-bar button.swatch.on { background: none; }",
     );
+    text.push_str(&swatch_css(palette));
+    let css = gtk::CssProvider::new();
+    css.load_from_string(&text);
     if let Some(display) = gdk::Display::default() {
         gtk::style_context_add_provider_for_display(
             &display,
@@ -592,6 +843,25 @@ fn install_css() {
             gtk::STYLE_PROVIDER_PRIORITY_USER + 1,
         );
     }
+}
+
+/// One class per palette color, from parsed colors (never the raw config
+/// text, so a palette entry can't inject CSS).
+fn swatch_css(palette: &[crate::editor::doc::Rgba]) -> String {
+    let byte = |v: f64| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+    palette
+        .iter()
+        .enumerate()
+        .map(|(n, c)| {
+            format!(
+                "\n.tack-capture-bar .c{n} {{ background: rgba({}, {}, {}, {:.3}); }}",
+                byte(c.r),
+                byte(c.g),
+                byte(c.b),
+                c.a.clamp(0.0, 1.0)
+            )
+        })
+        .collect()
 }
 
 // ── The canvas widget ────────────────────────────────────────────────────
@@ -605,6 +875,8 @@ mod imp {
         pub(super) drawn: Cell<bool>,
         pub(super) view: RefCell<Option<Rc<RefCell<View>>>>,
         pub(super) scale: Cell<f64>,
+        pub(super) marks: RefCell<Option<Rc<Marks>>>,
+        pub(super) area: Cell<Rect>,
     }
 
     #[glib::object_subclass]
@@ -630,7 +902,9 @@ mod imp {
                 return;
             };
             let v = view.borrow();
-            draw_overlay(&widget, snapshot, &v, w, h, self.scale.get());
+            let marks = self.marks.borrow();
+            let marks = marks.as_deref().map(|m| (m, self.area.get()));
+            draw_overlay(&widget, snapshot, &v, w, h, self.scale.get(), marks);
         }
 
         fn size_allocate(&self, width: i32, height: i32, baseline: i32) {
@@ -651,13 +925,21 @@ glib::wrapper! {
 }
 
 impl Canvas {
-    fn new(texture: gdk::Texture, view: Rc<RefCell<View>>, scale: f64) -> Canvas {
+    fn new(
+        texture: gdk::Texture,
+        view: Rc<RefCell<View>>,
+        scale: f64,
+        marks: Rc<Marks>,
+        area: Rect,
+    ) -> Canvas {
         let c: Canvas = glib::Object::new();
         c.set_hexpand(true);
         c.set_vexpand(true);
         c.imp().texture.replace(Some(texture));
         c.imp().view.replace(Some(view));
         c.imp().scale.set(scale);
+        c.imp().marks.replace(Some(marks));
+        c.imp().area.set(area);
         c
     }
 }
@@ -670,7 +952,15 @@ fn rect(x: f64, y: f64, w: f64, h: f64) -> graphene::Rect {
     graphene::Rect::new(x as f32, y as f32, w as f32, h as f32)
 }
 
-fn draw_overlay(widget: &Canvas, s: &gtk::Snapshot, v: &View, w: f32, h: f32, scale: f64) {
+fn draw_overlay(
+    widget: &Canvas,
+    s: &gtk::Snapshot,
+    v: &View,
+    w: f32,
+    h: f32,
+    scale: f64,
+    marks: Option<(&Marks, Rect)>,
+) {
     let shade = rgba(0.0, 0.0, 0.0, SHADE);
     let (ar, ag, ab) = ACCENT;
     let accent = rgba(ar, ag, ab, 1.0);
@@ -687,6 +977,14 @@ fn draw_overlay(widget: &Canvas, s: &gtk::Snapshot, v: &View, w: f32, h: f32, sc
     s.append_color(&shade, &rect(0.0, r.bottom(), w64, h64 - r.bottom()));
     s.append_color(&shade, &rect(0.0, r.y, r.x, r.h));
     s.append_color(&shade, &rect(r.right(), r.y, w64 - r.right(), r.h));
+    // The marks, clipped to the region: what is outside isn't captured.
+    if let Some((m, area)) = marks.filter(|(m, _)| m.any()) {
+        let bounds = rect(r.x, r.y, r.w, r.h);
+        let cr = s.append_cairo(&bounds);
+        cr.rectangle(r.x, r.y, r.w, r.h);
+        cr.clip();
+        m.draw(&cr, area);
+    }
     outline(
         s,
         Rect::new(r.x - 1.0, r.y - 1.0, r.w + 2.0, r.h + 2.0),

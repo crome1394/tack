@@ -16,6 +16,7 @@ pub mod doctor;
 mod grab;
 mod hypr;
 pub(crate) mod keys;
+mod marks;
 mod ocr;
 mod overlay;
 mod select;
@@ -58,7 +59,8 @@ pub fn run(cli: &Cli, mode: CaptureMode, action: CaptureAction) -> ExitCode {
         return fail("no display to capture");
     }
     grab::debug("gtk ready");
-    let copy_command = Settings::load(cli).copy_command;
+    let settings = Settings::load(cli);
+    let copy_command = settings.copy_command.clone();
     let screens = monitors();
     if screens.is_empty() {
         return fail("no monitors found");
@@ -73,6 +75,7 @@ pub fn run(cli: &Cli, mode: CaptureMode, action: CaptureAction) -> ExitCode {
         }
     };
 
+    let marks = Rc::new(marks::Marks::new(&shot, settings));
     let picked = if mode == CaptureMode::Screen {
         let focused = hyprland.then(hypr::focused_monitor).flatten();
         let screen = screens
@@ -90,7 +93,15 @@ pub fn run(cli: &Cli, mode: CaptureMode, action: CaptureAction) -> ExitCode {
         if smart {
             rects.extend(screens.iter().map(|s| s.area));
         }
-        select_region(shot.clone(), screens, &rects, &cfg, action, smart)
+        select_region(
+            shot.clone(),
+            screens,
+            &rects,
+            &cfg,
+            action,
+            smart,
+            marks.clone(),
+        )
     };
     let Some((choice, rect)) = picked else {
         return ExitCode::SUCCESS; // cancelled
@@ -103,7 +114,11 @@ pub fn run(cli: &Cli, mode: CaptureMode, action: CaptureAction) -> ExitCode {
         Choice::Edit => CaptureAction::Edit,
         Choice::Text => CaptureAction::Text,
     };
-    let image = match shot.crop(rect) {
+    // Text reads the screen itself: marks would only confuse tesseract.
+    let marked = (action != CaptureAction::Text)
+        .then(|| marks.export(rect))
+        .flatten();
+    let image = match marked.unwrap_or_else(|| shot.crop(rect)) {
         Ok(i) => i,
         Err(e) => return fail(&e),
     };
@@ -199,6 +214,7 @@ fn select_region(
     cfg: &Capture,
     action: CaptureAction,
     smart: bool,
+    marks: Rc<marks::Marks>,
 ) -> Option<(Choice, Rect)> {
     let (label, main_is) = main_label(action);
     let opts = Opts {
@@ -238,6 +254,7 @@ fn select_region(
                 screens,
                 &rects,
                 opts,
+                marks.clone(),
                 Box::new(move |a| {
                     *answer.borrow_mut() = a;
                     quit.quit();

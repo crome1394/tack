@@ -27,6 +27,9 @@ All notable changes to Tack. The format follows
 - `tack doctor`: what capture and OCR can use on this desktop (overlay,
   screen grab, clipboard, toasts, OCR languages, config, keys).
   `TACK_DEBUG=1` prints capture timings.
+- Draw on the region before capturing: arrows, pen, lines, shapes,
+  marker, text, numbered counters, pixelate, and blur from the editor, with
+  undo and the palette, in a row above the capture buttons.
 - The capture overlay uses GTK's GL renderer unless `GSK_RENDERER` is set:
   it appears in about 0.3 s on Pop!_OS 26.04, against 1.1 s with Vulkan.
 - `tack config get` (JSON) and `tack config set KEY VALUE…` for the

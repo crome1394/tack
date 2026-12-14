@@ -45,6 +45,25 @@ The toast ("Screenshot saved") has **Edit**, **Open**, and **Pin**.
 The keys can be changed in `[capture.keys]` (see
 [Configuration](configuration.md)).
 
+### Drawing on the region
+
+The row above the buttons has the editor's tools: arrow, pen, line,
+rectangle, ellipse, marker, text, counter (numbered steps), pixelate, and
+blur, then undo and your palette colors. Pick a tool and drag inside the
+region; drags on its edges and outside still adjust it. Pick the tool
+again, or the first button, to go back to adjusting. What you draw is in
+the saved, copied, and pinned image; **Text** reads the screen without it.
+
+| While drawing | |
+|---|---|
+| Scroll | Size |
+| Shift+drag | Straight lines, squares, circles |
+| Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y | Undo, redo |
+| Typing text: Enter, Shift+Enter, Esc | Finish, new line, drop it |
+
+Double-click doesn't finish while a tool is picked, so counters can sit
+close together; use Enter or a button.
+
 ## OCR
 
 `tack ocr` (the same as `tack capture region text`) reads the text in a
