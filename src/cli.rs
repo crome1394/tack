@@ -108,7 +108,7 @@ pub struct Cli {
     #[arg(long)]
     pub disable_notifications: bool,
 
-    /// Zoom step for Ctrl+scroll (default 1.1)
+    /// Zoom step for scrolling and Ctrl+plus/minus (default 1.1)
     #[arg(long)]
     pub zoom_factor: Option<f64>,
 
@@ -139,8 +139,8 @@ pub struct Cli {
 
 #[derive(Subcommand, Debug)]
 pub enum Command {
-    /// Take a screenshot: select a region on the frozen screen, adjust it,
-    /// then save, copy, pin, or edit it
+    /// Take a screenshot: select a region on the frozen screen, adjust it
+    /// and draw on it, then save, copy, pin, or edit it
     Capture {
         /// smart: drag a region or click a window; region: drag only;
         /// window: same as smart; screen: the focused monitor at once;

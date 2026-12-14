@@ -1,7 +1,7 @@
 //! `tack doctor`: what capture and OCR can use on this desktop, so a
-//! change after a system update shows in one command. It takes no
-//! screenshot: grim's test grab is dropped, and the portal is only asked
-//! for its version.
+//! change after a system update shows in one command. It saves nothing:
+//! the test grabs (capture protocol, grim) are dropped, and the portal is
+//! only asked for its version.
 
 use super::{grab, hypr, ocr};
 use crate::clipboard::find_program;
@@ -187,7 +187,6 @@ pub fn run(cli: &crate::cli::Cli) -> ExitCode {
         "built without layer shell: a fullscreen window (panels may show)",
     );
 
-    // Grabbing: grim first, else the portal.
     // Each way capture grabs the screen, in the order it tries them.
     let t = Instant::now();
     let copy = if gtk_ok {

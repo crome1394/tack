@@ -20,7 +20,7 @@
 //! default-view = "actual"       # "actual" (1:1) or "fit"
 //!
 //! [colors]
-//! palette = ["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7", "#ffffff", "#000000"]
+//! palette = ["#ef4444", "#f97316", "#facc15", "#22c55e", "#3b82f6", "#a855f7", "#ffffff", "#000000"]
 //!
 //! [capture]                     # tack capture
 //! folder = "~/Pictures/Screenshots"   # default: your Pictures folder

@@ -2,7 +2,7 @@
 //!
 //!   tack -f shot.png [satty-style flags]   edit an image
 //!   tack pin shot.png [more.png…]          pin images to the screen
-//!   tack capture [smart|region|screen|last] [both|copy|save|edit|pin|text]
+//!   tack capture [smart|region|window|screen|last] [both|copy|save|edit|pin|text]
 //!   tack ocr [region|smart]                read a region's text and copy it
 //!   tack settings [editor|capture|ocr]     the settings window
 //!   tack doctor                            what capture can use here
