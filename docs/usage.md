@@ -34,7 +34,7 @@ saved. Then a key or a button under the region finishes.
 | `save` | Save, with the toast |
 | `edit` | Save, then open it in the editor |
 | `pin` | Pin it where it was; no file is kept |
-| `text` | Read the text (OCR) and copy it |
+| `ocr` | OCR: read the text and copy it (`text` works too) |
 
 The toast ("Screenshot saved") has **Edit**, **Open**, and **Pin**.
 
@@ -43,7 +43,7 @@ The toast ("Screenshot saved") has **Edit**, **Open**, and **Pin**.
 | Drag inside / an edge or corner / outside | Move / resize / start again |
 | Arrows, Shift+arrows | Move, resize by 1 pixel (Ctrl: 10) |
 | Enter, double-click inside | The action |
-| Ctrl+C, Ctrl+S, Ctrl+P, Ctrl+E, Ctrl+T | Copy, save, pin, edit, text |
+| Ctrl+C, Ctrl+S, Ctrl+P, Ctrl+E, Ctrl+O | Copy, save, pin, edit, OCR |
 | Esc, right-click | Cancel |
 
 Hover over a button to see its key. The keys can be changed in
@@ -56,7 +56,7 @@ rectangle, ellipse, marker, text, counter (numbered steps), pixelate, and
 blur, then undo and your palette colors. Pick a tool and drag inside the
 region; drags on its edges and outside still adjust it. Pick the tool
 again, or the first button, to go back to adjusting. What you draw is in
-the saved, copied, and pinned image; **Text** reads the screen without it.
+the saved, copied, and pinned image; **OCR** reads the screen without it.
 
 <p align="center">
   <img src="screenshots/capture-draw.png" width="85%" alt="The region with a purple box around a headline, an arrow and a label pointing at it, numbered steps 1 and 2, and a blurred author line">
@@ -81,10 +81,10 @@ close together; use Enter or a button.
 
 ## OCR
 
-`tack ocr` (the same as `tack capture region text`) reads the text in a
+`tack ocr` (the same as `tack capture region ocr`) reads the text in a
 region with tesseract, copies it, and shows a toast with its start.
 `[ocr]` sets the languages and can hand the text to a program on stdin.
-The **Text** button in `tack capture` does the same; it shows when
+The **OCR** button in `tack capture` does the same; it shows when
 tesseract is installed.
 
 Keybinds for Hyprland:

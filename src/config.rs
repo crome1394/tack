@@ -34,10 +34,10 @@
 //! save = "Ctrl+S"
 //! pin = "Ctrl+P"
 //! edit = "Ctrl+E"
-//! text = "Ctrl+T"              # read the text (OCR)
+//! text = "Ctrl+O"              # OCR: read the text
 //! cancel = "Escape"
 //!
-//! [ocr]                         # tack ocr, and Text in tack capture
+//! [ocr]                         # tack ocr, and OCR in tack capture
 //! lang = "eng"                  # tesseract languages, e.g. "eng+deu"
 //! copy = true
 //! notify = true                 # a toast with the start of the text
@@ -194,7 +194,7 @@ impl Default for CaptureKeys {
             save: "Ctrl+S".into(),
             pin: "Ctrl+P".into(),
             edit: "Ctrl+E".into(),
-            text: "Ctrl+T".into(),
+            text: "Ctrl+O".into(),
             cancel: "Escape".into(),
         }
     }

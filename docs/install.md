@@ -75,7 +75,7 @@ To install by hand instead of with the script:
 | Clipboard that outlives the app | `wl-clipboard` | `wl-clipboard` | recommended |
 | Notifications | `libnotify` | `libnotify-bin` | optional |
 | Screen grabs on older wlroots desktops | `grim` | `grim` | optional: Tack uses the standard capture protocol first, then grim, then the screenshot portal |
-| OCR (`tack ocr`, Text) | `tesseract tesseract-data-eng` | `tesseract-ocr` | optional |
+| OCR (`tack ocr`, the OCR button) | `tesseract tesseract-data-eng` | `tesseract-ocr` | optional |
 | WebP images | `webp-pixbuf-loader` | `webp-pixbuf-loader` | optional |
 
 Ubuntu-based, in one go:

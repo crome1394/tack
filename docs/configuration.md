@@ -46,7 +46,7 @@ copy = "Ctrl+C"
 save = "Ctrl+S"
 pin = "Ctrl+P"
 edit = "Ctrl+E"
-text = "Ctrl+T"                          # read the text (OCR)
+text = "Ctrl+O"                          # OCR: read the text
 cancel = "Escape"
 
 [ocr]

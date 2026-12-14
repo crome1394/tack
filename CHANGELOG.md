@@ -15,7 +15,7 @@ All notable changes to Tack. The format follows
   standard capture protocol, else grim, else the desktop's screenshot
   portal. The overlay is a layer surface where
   gtk4-layer-shell is available, else a fullscreen window.
-- `tack ocr` and a Text button in `tack capture`: read a region's text
+- `tack ocr` and an OCR button in `tack capture`: read a region's text
   with tesseract, copy it, show its start in a toast, and optionally hand
   it to a program. Set in `[ocr]`.
 - Installer: asks about OCR and the optional packages on their own (they
@@ -47,9 +47,14 @@ All notable changes to Tack. The format follows
   GTK is too old. It also checks the Rust version and the C compiler.
 
 ### Changed
+- Capture's text-reading button and action are called OCR (`tack capture
+  region ocr`; `text` still works), so they aren't confused with the Text
+  drawing tool. Its default key is Ctrl+O; a key you set stays.
 - Needs Rust 1.93 or newer and, where packaged, gtk4-layer-shell.
 
 ### Fixed
+- Capture overlay: the cross, move, resize, and text cursors show; they
+  were set on a widget the pointer is never over.
 - Capture toolbar: no longer off the screen for a region on the right; it
   was measured while hidden, as 0 wide.
 - `make install` no longer installs a stale binary: it rebuilds when the

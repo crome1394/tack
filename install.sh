@@ -193,7 +193,7 @@ if [[ $FAMILY != other ]]; then
     extras+=("${opt[@]}")
   fi
   if ((WANT_OCR)) && [[ " ${wants[*]} " == *" ocr "* ]] &&
-    ask "Install OCR (tesseract, English) for 'tack ocr' and the Text button?"; then
+    ask "Install OCR (tesseract, English) for 'tack ocr' and the OCR button?"; then
     extras+=(ocr)
   fi
 elif ((${#wants[@]})); then

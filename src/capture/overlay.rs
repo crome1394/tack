@@ -299,7 +299,7 @@ fn build_bar(shared: &Rc<Shared>, i: usize) {
         (Choice::Save, "Save", &k.save),
         (Choice::Pin, "Pin", &k.pin),
         (Choice::Edit, "Edit", &k.edit),
-        (Choice::Text, "Text", &k.text),
+        (Choice::Text, "OCR", &k.text),
     ] {
         let offered = choice != Choice::Text || shared.opts.ocr;
         if offered && shared.opts.main_is != Some(choice) {
@@ -309,7 +309,14 @@ fn build_bar(shared: &Rc<Shared>, i: usize) {
     for (choice, label, key) in items {
         let button = bar_button();
         button.set_label(label);
-        button.set_tooltip_text(Some(&format!("{label} ({})", key.text)));
+        let ocr = choice == Choice::Text
+            || (choice == Choice::Default && shared.opts.main_is == Some(Choice::Text));
+        let what = if ocr {
+            "OCR: read the text and copy it"
+        } else {
+            label
+        };
+        button.set_tooltip_text(Some(&format!("{what} ({})", key.text)));
         if choice == Choice::Default {
             button.add_css_class("main");
         }

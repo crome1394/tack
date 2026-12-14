@@ -17,7 +17,7 @@ const KEYS: [(&str, &str, &str); 7] = [
     ("save", "Save", "Save, with the toast"),
     ("pin", "Pin", "Pin it on screen where it was"),
     ("edit", "Edit", "Save and open the editor"),
-    ("text", "Text", "Read the text (OCR)"),
+    ("text", "OCR", "Read the text and copy it"),
     ("cancel", "Cancel", "Close without capturing"),
 ];
 

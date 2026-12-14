@@ -202,7 +202,7 @@ fn main_label(action: CaptureAction) -> (&'static str, Option<Choice>) {
         CaptureAction::Save => ("Save", Some(Choice::Save)),
         CaptureAction::Edit => ("Edit", Some(Choice::Edit)),
         CaptureAction::Pin => ("Pin", Some(Choice::Pin)),
-        CaptureAction::Text => ("Read text", Some(Choice::Text)),
+        CaptureAction::Text => ("OCR", Some(Choice::Text)),
     }
 }
 

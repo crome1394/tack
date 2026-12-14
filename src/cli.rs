@@ -219,7 +219,8 @@ pub enum CaptureAction {
     Edit,
     /// Pin it where it was; no file is kept
     Pin,
-    /// Read the text (OCR) and copy it
+    /// OCR: read the text and copy it (`text` works too)
+    #[value(name = "ocr", alias = "text")]
     Text,
 }
 
@@ -256,6 +257,17 @@ fn parse_point(text: &str) -> Result<(i32, i32), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_ocr_action_answers_to_ocr_and_text() {
+        for name in ["ocr", "text"] {
+            let cli = Cli::try_parse_from(["tack", "capture", "region", name]).unwrap();
+            let Some(Command::Capture { action, .. }) = cli.command else {
+                panic!("capture");
+            };
+            assert_eq!(action, CaptureAction::Text);
+        }
+    }
 
     #[test]
     fn satty_command_line_parses() {
