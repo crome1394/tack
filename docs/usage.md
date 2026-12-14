@@ -42,8 +42,8 @@ The toast ("Screenshot saved") has **Edit**, **Open**, and **Pin**.
 | Ctrl+C, Ctrl+S, Ctrl+P, Ctrl+E, Ctrl+T | Copy, save, pin, edit, text |
 | Esc, right-click | Cancel |
 
-The keys can be changed in `[capture.keys]` (see
-[Configuration](configuration.md)).
+Hover over a button to see its key. The keys can be changed in
+`[capture.keys]` (see [Configuration](configuration.md)).
 
 ### Drawing on the region
 

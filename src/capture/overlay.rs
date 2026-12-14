@@ -294,13 +294,9 @@ fn build_bar(shared: &Rc<Shared>, i: usize) {
         }
     }
     for (choice, label, key) in items {
-        let col = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        col.append(&gtk::Label::new(Some(label)));
-        let key_label = gtk::Label::new(Some(&key.text));
-        key_label.add_css_class("key");
-        col.append(&key_label);
         let button = bar_button();
-        button.set_child(Some(&col));
+        button.set_label(label);
+        button.set_tooltip_text(Some(&format!("{label} ({})", key.text)));
         if choice == Choice::Default {
             button.add_css_class("main");
         }
@@ -822,8 +818,6 @@ fn install_css(palette: &[crate::editor::doc::Rgba]) {
          .tack-capture-bar button:hover, .tack-capture-bar button:active { background: #4c9bff; }
          .tack-capture-bar button.main { background: alpha(white, 0.18); font-weight: bold; }
          .tack-capture-bar button.main:hover { background: #4c9bff; }
-         .tack-capture-bar .key { font-size: 0.75em; color: #a0a4ad; font-weight: normal; }
-         .tack-capture-bar button:hover .key { color: #f0f0f0; }
          .tack-capture-bar button.icon {
              font-family: \"Symbols Nerd Font\"; font-size: 17px; padding: 3px 7px; }
          .tack-capture-bar button.on { background: alpha(#4c9bff, 0.55); }
