@@ -30,7 +30,8 @@ Goals, in priority order:
   screenshot portal; `TACK_GRAB` forces one); `select.rs` is the region geometry; `keys.rs`
   parses overlay keys; `overlay.rs` is the overlay (layer shell when the
   `layer-shell` feature is on); `hypr.rs` asks hyprctl for windows;
-  `ocr.rs` reads text with tesseract (`tack ocr`);
+  `ocr.rs` reads text with tesseract (`tack ocr`); `marks.rs` lets the
+  editor's tools draw on the region (one `Editor` over the whole shot);
   `mod.rs` runs the actions and the toast (`tack toast FILE`).
 - `src/config_cmd.rs`: `tack config get` / `set` for other programs. Its
   JSON has `format`; raise `config_cmd::FORMAT` only when a field changes
@@ -46,6 +47,10 @@ Goals, in priority order:
   `make install`) and the app icon. `packaging/arch/`: the PKGBUILD.
 - `install.sh`: checks dependencies (pacman or apt), builds, and runs
   `make install`. Arch-based and Ubuntu-based systems are both supported.
+- `scripts/screenshots.sh`: remakes the capture screenshots in
+  `docs/screenshots` from the real overlay on GTK's headless Broadway
+  display (`capture/overlay_shots.rs`, an ignored test). Run it after
+  changing how the overlay looks.
 - `scripts/keybinds.sh`: the capture keys. Lists them, prints Hyprland
   lines, and adds or removes them in COSMIC's custom shortcuts (RON, between
   `// tack: begin` and `// tack: end`). Keep it passing shellcheck.

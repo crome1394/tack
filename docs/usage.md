@@ -12,8 +12,12 @@ tack pin shot.png                      # pin to the screen
 
 `tack capture [MODE] [ACTION]` freezes the screen and dims it. Drag a
 region, or in smart mode click a window (Hyprland) or the screen. The
-region stays up so you can fix it before anything is saved. Then a key or
-a button under the region finishes.
+region stays up so you can fix it, or draw on it, before anything is
+saved. Then a key or a button under the region finishes.
+
+<p align="center">
+  <img src="screenshots/capture-select.png" width="85%" alt="A region selected over a web page: its size above it, the tool row and the capture buttons below it">
+</p>
 
 | Mode | |
 |---|---|
@@ -53,6 +57,17 @@ blur, then undo and your palette colors. Pick a tool and drag inside the
 region; drags on its edges and outside still adjust it. Pick the tool
 again, or the first button, to go back to adjusting. What you draw is in
 the saved, copied, and pinned image; **Text** reads the screen without it.
+
+<p align="center">
+  <img src="screenshots/capture-draw.png" width="85%" alt="The region with a purple box around a headline, an arrow and a label pointing at it, numbered steps 1 and 2, and a blurred author line">
+</p>
+
+Scrolling with a tool picked changes its size, and a badge by the pointer
+shows the size and a bar for it:
+
+<p align="center">
+  <img src="screenshots/capture-size.png" width="50%" alt="A badge reading Size 9 with a bar a fifth full, next to the pointer">
+</p>
 
 | While drawing | |
 |---|---|

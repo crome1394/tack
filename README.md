@@ -7,29 +7,30 @@
 <p>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.0-blue" alt="Version 0.1.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
-  <img src="https://img.shields.io/badge/rust-1.85%2B-orange?logo=rust" alt="Rust 1.85+">
+  <img src="https://img.shields.io/badge/rust-1.93%2B-orange?logo=rust" alt="Rust 1.93+">
   <img src="https://img.shields.io/badge/GTK-4.14%2B-4a86cf?logo=gtk" alt="GTK 4.14+">
-  <img src="https://img.shields.io/badge/Wayland-Hyprland%20%7C%20wlroots-ffbc00?logo=wayland" alt="Wayland: Hyprland and wlroots">
+  <img src="https://img.shields.io/badge/Wayland-Hyprland%20%7C%20COSMIC%20%7C%20wlroots-ffbc00?logo=wayland" alt="Wayland: Hyprland, COSMIC, and wlroots">
   <img src="https://img.shields.io/badge/Arch-supported-1793d1?logo=archlinux" alt="Arch supported">
   <img src="https://img.shields.io/badge/Ubuntu-24.04%2B-e95420?logo=ubuntu" alt="Ubuntu 24.04+">
 </p>
 
 Tack is a fast screenshot editor for Wayland, written in Rust and GTK4. It
 brings flameshot's quick markup and **pinned images that float over your
-work** to Hyprland and other wlroots compositors, and it speaks satty's
+work** to Hyprland, COSMIC, and other wlroots compositors, and it speaks satty's
 command line, so it drops into the capture script you already have.
 
 <p align="center">
-  <img src="docs/screenshots/editor.png" width="80%" alt="The Tack editor with its tool bar under the image">
+  <img src="docs/screenshots/editor.png" width="49%" alt="The Tack editor with its tool bar under the image">
+  <img src="docs/screenshots/capture-draw.png" width="49%" alt="Capturing a region: a box, an arrow, numbered steps, and a blur drawn on it before saving">
 </p>
 
 ## Features
 
 | | |
 |---|---|
-| **Capture** | `tack capture` freezes the screen; drag a region or click a window, then adjust it before saving. Save, copy, pin, edit, or read the text (OCR) from a toolbar or keys. |
+| **Capture** | `tack capture` freezes the screen; drag a region or click a window, then adjust it and draw on it before saving. Save, copy, pin, edit, or read the text (OCR) from a toolbar or keys. See [Capture](docs/usage.md#capture). |
 | **Screen pins** | The image at 1:1, with no border or window chrome. Drag, scroll to fade, close with your usual keybind. Pins stay open after the editor closes. |
-| **Markup tools** | Arrow, line, rectangle, ellipse, pen, highlighter, text, numbered steps, pixelate, blur, and crop. Undo, redo, and zoom. |
+| **Markup tools** | Arrow, line, rectangle, ellipse, pen, highlighter, text, numbered steps, pixelate, blur, and crop. Undo, redo, and zoom. The same tools work on the region while capturing. |
 | **Color ring** | Middle-click for your palette in a ring around the pointer, plus a full color picker. |
 | **Settings** | A settings window (the gear, `tack settings`, or Tack Settings in your launcher) for the editor defaults, capture folder and keys, and OCR languages. |
 | **Satty-compatible** | Swap `satty` for `tack` and keep your flags. |
