@@ -101,7 +101,14 @@ struct View {
     hover: Option<Rect>,
     /// Click targets, in this monitor's pixels.
     rects: Vec<Rect>,
+    /// The pointer, for the size badge.
+    pointer: (f64, f64),
+    /// The tool size, shown by the pointer for a moment after a scroll.
+    size_badge: Option<f64>,
 }
+
+/// How long the size badge stays after the last scroll.
+const BADGE_MS: u64 = 1200;
 
 struct ScreenUi {
     window: gtk::ApplicationWindow,
@@ -123,6 +130,8 @@ struct Shared {
     opts: Opts,
     done: Done,
     finished: Cell<bool>,
+    /// Bumped on every scroll, so only the last one's timer hides the badge.
+    badge_turn: Cell<u32>,
 }
 
 /// Keeps the overlay's state alive. The input handlers only hold weak
@@ -155,6 +164,8 @@ pub fn open(
             sel: Selection::new(s.area.w, s.area.h),
             hover: None,
             rects: local,
+            pointer: (0.0, 0.0),
+            size_badge: None,
         }));
         let canvas = Canvas::new(texture, view.clone(), shot.scale, marks.clone(), s.area);
         // A cross from the start: the cursor otherwise stays the desktop's
@@ -211,6 +222,7 @@ pub fn open(
         opts,
         done,
         finished: Cell::new(false),
+        badge_turn: Cell::new(0),
     });
     for i in 0..shared.screens.len() {
         build_tools(&shared, i);
@@ -439,6 +451,27 @@ fn redraw(shared: &Shared) {
     for ui in &shared.screens {
         ui.canvas.queue_draw();
     }
+}
+
+/// Shows the size badge on monitor `i`, and hides it BADGE_MS after the
+/// last scroll.
+fn show_size(shared: &Rc<Shared>, i: usize, size: f64) {
+    for (j, ui) in shared.screens.iter().enumerate() {
+        ui.view.borrow_mut().size_badge = (j == i).then_some(size);
+    }
+    let turn = shared.badge_turn.get().wrapping_add(1);
+    shared.badge_turn.set(turn);
+    let weak = Rc::downgrade(shared);
+    glib::timeout_add_local_once(std::time::Duration::from_millis(BADGE_MS), move || {
+        let Some(shared) = weak.upgrade() else { return };
+        if shared.badge_turn.get() != turn {
+            return;
+        }
+        for ui in &shared.screens {
+            ui.view.borrow_mut().size_badge = None;
+        }
+        redraw(&shared);
+    });
 }
 
 /// With a tool in use, a press inside the region draws.
@@ -671,6 +704,14 @@ fn wire_input(shared: &Rc<Shared>, i: usize) {
         motion.connect_motion(move |_, x, y| {
             let Some(shared) = weak.upgrade() else { return };
             let ui = &shared.screens[i];
+            {
+                let mut v = ui.view.borrow_mut();
+                v.pointer = (x, y);
+                if v.size_badge.is_some() {
+                    drop(v);
+                    ui.canvas.queue_draw();
+                }
+            }
             if shared.marks.drawing.get() || draws_at(&shared, ui, x, y) {
                 let text = shared.marks.tool.get() == Some(Tool::Text);
                 ui.canvas
@@ -706,7 +747,9 @@ fn wire_input(shared: &Rc<Shared>, i: usize) {
             let mut e = shared.marks.editor.borrow_mut();
             let size = e.size - dy.signum();
             e.set_size(size);
+            let size = e.size;
             drop(e);
+            show_size(&shared, i, size);
             redraw(&shared);
             glib::Propagation::Stop
         });
@@ -1054,6 +1097,52 @@ fn draw_overlay(
     s.translate(&graphene::Point::new(bx + px, by + py));
     s.append_layout(&layout, &rgba(1.0, 1.0, 1.0, 1.0));
     s.restore();
+
+    if let Some(size) = v.size_badge {
+        draw_size_badge(widget, s, v.pointer, size, w, h);
+    }
+}
+
+/// "Size 7" and a bar filled to it, beside the pointer.
+fn draw_size_badge(widget: &Canvas, s: &gtk::Snapshot, at: (f64, f64), size: f64, w: f32, h: f32) {
+    use crate::config::{SIZE_MAX, SIZE_MIN};
+    let layout = widget.create_pango_layout(Some(&format!("Size {size}")));
+    let mut font = layout
+        .context()
+        .font_description()
+        .unwrap_or_else(gtk::pango::FontDescription::new);
+    font.set_weight(gtk::pango::Weight::Bold);
+    layout.set_font_description(Some(&font));
+    let (lw, lh) = layout.pixel_size();
+    let (pad, bar_w, bar_h, gap) = (10.0_f32, 120.0_f32, 6.0_f32, 6.0_f32);
+    let bw = (lw as f32).max(bar_w) + 2.0 * pad;
+    let bh = lh as f32 + gap + bar_h + 2.0 * pad;
+    // Below and right of the pointer, kept on the monitor.
+    let bx = (at.0 as f32 + 20.0).min(w - bw - 4.0).max(4.0);
+    let by = (at.1 as f32 + 20.0).min(h - bh - 4.0).max(4.0);
+    let bounds = graphene::Rect::new(bx, by, bw, bh);
+    s.push_rounded_clip(&gsk::RoundedRect::from_rect(bounds, 8.0));
+    s.append_color(&rgba(0.125, 0.133, 0.157, 0.94), &bounds);
+    s.pop();
+    s.save();
+    s.translate(&graphene::Point::new(bx + pad, by + pad));
+    s.append_layout(&layout, &rgba(1.0, 1.0, 1.0, 1.0));
+    s.restore();
+    let track = graphene::Rect::new(bx + pad, by + pad + lh as f32 + gap, bw - 2.0 * pad, bar_h);
+    let fraction = ((size - SIZE_MIN) / (SIZE_MAX - SIZE_MIN)).clamp(0.0, 1.0) as f32;
+    let fill = graphene::Rect::new(
+        track.x(),
+        track.y(),
+        (track.width() * fraction).max(bar_h),
+        bar_h,
+    );
+    s.push_rounded_clip(&gsk::RoundedRect::from_rect(track, bar_h / 2.0));
+    s.append_color(&rgba(1.0, 1.0, 1.0, 0.18), &track);
+    s.pop();
+    s.push_rounded_clip(&gsk::RoundedRect::from_rect(fill, bar_h / 2.0));
+    let (ar, ag, ab) = ACCENT;
+    s.append_color(&rgba(ar, ag, ab, 1.0), &fill);
+    s.pop();
 }
 
 fn outline(s: &gtk::Snapshot, r: Rect, width: f32, color: &gdk::RGBA) {

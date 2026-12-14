@@ -56,7 +56,7 @@ the saved, copied, and pinned image; **Text** reads the screen without it.
 
 | While drawing | |
 |---|---|
-| Scroll | Size |
+| Scroll | Size (shown by the pointer, with a bar) |
 | Shift+drag | Straight lines, squares, circles |
 | Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y | Undo, redo |
 | Typing text: Enter, Shift+Enter, Esc | Finish, new line, drop it |
