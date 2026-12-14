@@ -157,6 +157,9 @@ pub fn open(
             rects: local,
         }));
         let canvas = Canvas::new(texture, view.clone(), shot.scale, marks.clone(), s.area);
+        // A cross from the start: the cursor otherwise stays the desktop's
+        // arrow until the pointer first moves.
+        canvas.set_cursor_from_name(Some("crosshair"));
         let overlay = gtk::Overlay::new();
         overlay.set_child(Some(&canvas));
 
