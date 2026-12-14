@@ -10,10 +10,10 @@
 #   ./install.sh --no-keys     don't set up capture keys
 #
 # Missing packages are installed after asking: with pacman on Arch and
-# CachyOS, with apt on Debian, Ubuntu, Pop!_OS, and Mint. On apt systems,
-# Rust comes from rustup (apt's is often too old) and the icon font is
-# downloaded from the Nerd Fonts releases. Elsewhere the script lists what
-# to install and stops.
+# CachyOS, with apt on Debian, Ubuntu, Pop!_OS, and Mint, with dnf on
+# Fedora. On apt systems Rust comes from rustup (apt's is often too old);
+# on apt and dnf systems the icon font is downloaded from the Nerd Fonts
+# releases. Elsewhere the script lists what to install and stops.
 #
 # Capture keys (Print and friends, see scripts/keybinds.sh): on COSMIC
 # (Pop!_OS) they are added to COSMIC's custom shortcuts after asking, in
@@ -99,6 +99,8 @@ if have pacman; then
   FAMILY=arch
 elif have apt-get; then
   FAMILY=apt
+elif have dnf; then
+  FAMILY=dnf
 else
   FAMILY=other
 fi
@@ -115,7 +117,7 @@ layer_ok() { have pkg-config && pkg-config --exists gtk4-layer-shell-0 2>/dev/nu
 # overlay is a fullscreen window instead.
 layer_available() {
   case $FAMILY in
-    arch) return 0 ;;
+    arch | dnf) return 0 ;;
     apt)
       local c
       c=$(apt-cache policy libgtk4-layer-shell-dev 2>/dev/null | awk '/Candidate:/ {print $2}')
@@ -177,6 +179,17 @@ package() {
       have fc-list || echo fontconfig ;;
     apt:notify) echo libnotify-bin ;;
     apt:ocr) echo tesseract-ocr ;;
+    dnf:rust) printf '%s\n' rust cargo ;;
+    dnf:cc) echo gcc ;;
+    dnf:pkgconf) echo pkgconf-pkg-config ;;
+    dnf:gtk4) echo gtk4-devel ;;
+    dnf:layer-shell) echo gtk4-layer-shell-devel ;;
+    dnf:font)
+      have curl || echo curl
+      have xz || echo xz
+      have fc-list || echo fontconfig ;;
+    dnf:notify) echo libnotify ;;
+    dnf:ocr) printf '%s\n' tesseract tesseract-langpack-eng ;;
     *:make | *:wl-clipboard | *:grim) echo "$1" ;;
   esac
 }
@@ -207,7 +220,7 @@ elif [[ $FAMILY == other ]]; then
   cat >&2 <<EOF
 install.sh: install these, then run this again:
   Rust $RUST_MIN+ and Cargo   https://rustup.rs
-  GTK $GTK_MIN+ with headers  gtk4-devel (Fedora, openSUSE)
+  GTK $GTK_MIN+ with headers  gtk4-devel (openSUSE)
   C compiler, make, pkg-config
   Symbols Nerd Font        https://www.nerdfonts.com/font-downloads
 EOF
@@ -238,6 +251,10 @@ else
       ask "Install with pacman: ${packages[*]}?" ||
         die "install the packages above, then run this again."
       sudo pacman -S --needed "${packages[@]}"
+    elif [[ $FAMILY == dnf ]]; then
+      ask "Install with dnf: ${packages[*]}?" ||
+        die "install the packages above, then run this again."
+      sudo dnf install -y "${packages[@]}"
     else
       ask "Install with apt: ${packages[*]}?" ||
         die "install the packages above, then run this again."
@@ -246,13 +263,15 @@ else
     fi
   fi
 
-  # Rust: pacman's is current; apt's is often too old, so use rustup.
+  # Rust: pacman's and dnf's are current; apt's is often too old, so use
+  # rustup there (and wherever the packaged one is still too old).
   if ! rust_ok; then
     if have rustup; then
       ask "Update Rust with rustup (needs $RUST_MIN or newer)?" ||
         die "install Rust $RUST_MIN or newer, then run this again."
       rustup update stable
-    elif [[ $FAMILY == apt ]]; then
+    elif [[ $FAMILY != arch ]]; then
+      have curl || die "curl is needed to install Rust with rustup."
       ask "Install Rust with rustup (https://rustup.rs) for your user?" ||
         die "install Rust $RUST_MIN or newer (https://rustup.rs), then run this again."
       curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs |
@@ -262,8 +281,9 @@ else
     rust_ok || die "Rust $RUST_MIN or newer is still missing (found: $(rustc --version 2>/dev/null || echo none))."
   fi
 
-  # The icon font isn't packaged on Debian or Ubuntu: fetch it for this user.
-  if ! font_ok && [[ $FAMILY == apt ]]; then
+  # The icon font isn't packaged on Debian, Ubuntu, or Fedora: fetch it
+  # for this user.
+  if ! font_ok && [[ $FAMILY == apt || $FAMILY == dnf ]]; then
     ask "Download the Symbols Nerd Font (toolbar icons) to $FONT_DIR?" ||
       die "install the Symbols Nerd Font, then run this again."
     tmp=$(mktemp -d)

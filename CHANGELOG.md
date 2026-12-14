@@ -18,6 +18,7 @@ All notable changes to Tack. The format follows
 - `tack ocr` and an OCR button in `tack capture`: read a region's text
   with tesseract, copy it, show its start in a toast, and optionally hand
   it to a program. Set in `[ocr]`.
+- Installer: Fedora (dnf), tested on Fedora 45 GNOME and KDE.
 - Installer: asks about OCR and the optional packages on their own (they
   were only offered when something required was missing), and sets up the
   capture keys: added to COSMIC's shortcuts on Pop!_OS, printed for
