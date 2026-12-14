@@ -1153,3 +1153,7 @@ fn outline(s: &gtk::Snapshot, r: Rect, width: f32, color: &gdk::RGBA) {
         &[*color, *color, *color, *color],
     );
 }
+
+#[cfg(test)]
+#[path = "overlay_shots.rs"]
+mod shots;
