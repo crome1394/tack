@@ -201,7 +201,15 @@ pub fn open(
         build_bar(&shared, i);
         wire_input(&shared, i);
         let window = &shared.screens[i].window;
+        window.connect_realize(move |w| {
+            let renderer = w
+                .renderer()
+                .map(|r| r.type_().name().to_string())
+                .unwrap_or_default();
+            super::grab::debug(&format!("overlay {i} realized, renderer {renderer}"));
+        });
         window.connect_map(move |_| super::grab::debug(&format!("overlay {i} mapped")));
+        super::grab::debug(&format!("overlay {i} built, presenting"));
         window.present();
     }
     super::grab::debug("overlay presented");
