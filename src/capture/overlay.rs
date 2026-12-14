@@ -200,8 +200,11 @@ pub fn open(
     for i in 0..shared.screens.len() {
         build_bar(&shared, i);
         wire_input(&shared, i);
-        shared.screens[i].window.present();
+        let window = &shared.screens[i].window;
+        window.connect_map(move |_| super::grab::debug(&format!("overlay {i} mapped")));
+        window.present();
     }
+    super::grab::debug("overlay presented");
     Some(Handle { _shared: shared })
 }
 
@@ -211,9 +214,11 @@ pub fn open(
 fn place(window: &gtk::ApplicationWindow, monitor: &gdk::Monitor) {
     use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
     if !gtk4_layer_shell::is_supported() {
+        super::grab::debug("overlay: fullscreen window (no layer shell)");
         window.fullscreen_on_monitor(monitor);
         return;
     }
+    super::grab::debug("overlay: layer shell");
     window.init_layer_shell();
     window.set_namespace(Some("tack-capture"));
     window.set_layer(Layer::Overlay);
@@ -227,6 +232,7 @@ fn place(window: &gtk::ApplicationWindow, monitor: &gdk::Monitor) {
 
 #[cfg(not(feature = "layer-shell"))]
 fn place(window: &gtk::ApplicationWindow, monitor: &gdk::Monitor) {
+    super::grab::debug("overlay: fullscreen window (built without layer shell)");
     window.fullscreen_on_monitor(monitor);
 }
 
@@ -586,6 +592,7 @@ mod imp {
     #[derive(Default)]
     pub struct Canvas {
         pub(super) texture: RefCell<Option<gdk::Texture>>,
+        pub(super) drawn: Cell<bool>,
         pub(super) view: RefCell<Option<Rc<RefCell<View>>>>,
         pub(super) scale: Cell<f64>,
     }
@@ -601,6 +608,9 @@ mod imp {
 
     impl WidgetImpl for Canvas {
         fn snapshot(&self, snapshot: &gtk::Snapshot) {
+            if !self.drawn.replace(true) {
+                super::super::grab::debug("first frame drawn");
+            }
             let widget = self.obj();
             let (w, h) = (widget.width() as f32, widget.height() as f32);
             if let Some(t) = self.texture.borrow().as_ref() {

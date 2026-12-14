@@ -271,10 +271,19 @@ fn portal() -> Result<ImageSurface, String> {
 /// A portal Response: its request path, and the image URI or why not.
 type Answer = (String, Result<String, String>);
 
+/// When the capture started, for the time stamps debug() prints.
+static START: std::sync::LazyLock<Instant> = std::sync::LazyLock::new(Instant::now);
+
+/// Starts the clock debug() measures from; call it first thing.
+pub fn start_clock() {
+    std::sync::LazyLock::force(&START);
+}
+
 /// TACK_DEBUG=1: timings and choices on stderr, for "why is it slow".
+/// Each line starts with the milliseconds since start_clock().
 pub fn debug(msg: &str) {
     if std::env::var_os("TACK_DEBUG").is_some() {
-        eprintln!("tack: {msg}");
+        eprintln!("tack: [{:>4} ms] {msg}", START.elapsed().as_millis());
     }
 }
 

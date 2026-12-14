@@ -34,6 +34,7 @@ use std::process::{Command, ExitCode, Stdio};
 use std::rc::Rc;
 
 pub fn run(cli: &Cli, mode: CaptureMode, action: CaptureAction) -> ExitCode {
+    grab::start_clock();
     let path = cli
         .config
         .clone()
@@ -54,6 +55,7 @@ pub fn run(cli: &Cli, mode: CaptureMode, action: CaptureAction) -> ExitCode {
     if gtk::init().is_err() {
         return fail("no display to capture");
     }
+    grab::debug("gtk ready");
     let copy_command = Settings::load(cli).copy_command;
     let screens = monitors();
     if screens.is_empty() {
@@ -216,6 +218,7 @@ fn select_region(
             *handle.borrow_mut() = opened;
         });
     }
+    grab::debug("overlay app starting");
     app.run_with_args(&["tack"]);
     drop(handle.borrow_mut().take());
     answer.borrow_mut().take()
