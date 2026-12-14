@@ -250,7 +250,9 @@ pub fn open(
 #[cfg(feature = "layer-shell")]
 fn place(window: &gtk::ApplicationWindow, monitor: &gdk::Monitor) {
     use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
-    if !gtk4_layer_shell::is_supported() {
+    // is_supported() asserts on a display that isn't Wayland (X11).
+    let wayland = monitor.display().type_().name() == "GdkWaylandDisplay";
+    if !wayland || !gtk4_layer_shell::is_supported() {
         super::grab::debug("overlay: fullscreen window (no layer shell)");
         window.fullscreen_on_monitor(monitor);
         return;
