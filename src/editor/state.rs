@@ -569,7 +569,22 @@ impl Editor {
         cr.scale(self.view.zoom, self.view.zoom);
         cr.rectangle(0.0, 0.0, self.doc.width, self.doc.height);
         cr.clip();
-        self.paint_content(cr);
+        cr.set_source_surface(&self.doc.base, 0.0, 0.0).ok();
+        cr.paint().ok();
+        self.draw_marks(cr);
+        cr.restore().ok();
+        self.draw_crop(cr, width, height);
+        if let Some(ring) = &self.ring {
+            ring.draw(cr, self.color);
+        }
+    }
+
+    /// The annotations, the shape being drawn, the text being typed, and
+    /// the selection, in image pixels: the caller sets the view.
+    pub fn draw_marks(&self, cr: &Context) {
+        for item in &self.doc.items {
+            shapes::draw(cr, item);
+        }
         if let Some(item) = &self.active {
             shapes::draw(cr, item);
         }
@@ -609,9 +624,10 @@ impl Editor {
                 self.view.zoom,
             );
         }
-        cr.restore().ok();
+    }
 
-        // Crop: dim what's outside, outline what's kept.
+    /// Crop: dim what's outside, outline what's kept.
+    fn draw_crop(&self, cr: &Context, width: f64, height: f64) {
         let crop = self.crop_preview.or(self.doc.crop);
         if let Some(c) = crop {
             let (x, y) = (
@@ -630,9 +646,6 @@ impl Editor {
             cr.rectangle(x.round() + 0.5, y.round() + 0.5, w.round(), h.round());
             cr.stroke().ok();
             cr.restore().ok();
-        }
-        if let Some(ring) = &self.ring {
-            ring.draw(cr, self.color);
         }
     }
 
