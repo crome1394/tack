@@ -28,17 +28,31 @@ pub struct Ring {
     /// Open after the button was released, waiting for a click.
     pub sticky: bool,
     colors: Vec<Rgba>,
+    /// The last node opens the full chooser.
+    chooser: bool,
 }
 
 impl Ring {
     /// A ring at (x, y), moved in so it fits a `width`×`height` canvas.
     pub fn new(x: f64, y: f64, palette: &[String], width: f64, height: f64) -> Ring {
+        let colors = palette.iter().filter_map(|c| Rgba::parse(c)).collect();
+        Ring::place(x, y, colors, true, width, height)
+    }
+
+    /// The palette alone, with no chooser node: for the capture overlay,
+    /// where a dialog would open beneath it.
+    pub fn colors_only(x: f64, y: f64, colors: &[Rgba], width: f64, height: f64) -> Ring {
+        Ring::place(x, y, colors.to_vec(), false, width, height)
+    }
+
+    fn place(x: f64, y: f64, colors: Vec<Rgba>, chooser: bool, width: f64, height: f64) -> Ring {
         let mut ring = Ring {
             cx: x,
             cy: y,
             hover: None,
             sticky: false,
-            colors: palette.iter().filter_map(|c| Rgba::parse(c)).collect(),
+            colors,
+            chooser,
         };
         let reach = ring.radius() + NODE_R * 1.3 + 4.0;
         ring.cx = x.clamp(reach.min(width / 2.0), (width - reach).max(width / 2.0));
@@ -47,7 +61,7 @@ impl Ring {
     }
 
     fn count(&self) -> usize {
-        self.colors.len() + 1
+        self.colors.len() + usize::from(self.chooser)
     }
 
     fn radius(&self) -> f64 {
@@ -79,7 +93,7 @@ impl Ring {
     pub fn pick(&self, i: usize) -> Option<Pick> {
         if i < self.colors.len() {
             Some(Pick::Color(self.colors[i]))
-        } else if i == self.colors.len() {
+        } else if self.chooser && i == self.colors.len() {
             Some(Pick::Chooser)
         } else {
             None
@@ -114,7 +128,7 @@ impl Ring {
             cr.set_source_rgba(1.0, 1.0, 1.0, if hot { 1.0 } else { 0.85 });
             cr.set_line_width(if hot { 3.0 } else { 2.0 });
             cr.stroke().ok();
-            if i == self.colors.len() {
+            if self.chooser && i == self.colors.len() {
                 draw_palette_symbol(cr, x, y, r);
             }
         }
@@ -166,6 +180,19 @@ mod tests {
         assert!(matches!(r.pick(0), Some(Pick::Color(_))));
         assert!(matches!(r.pick(3), Some(Pick::Chooser)));
         assert!(r.pick(4).is_none());
+    }
+
+    #[test]
+    fn a_colors_only_ring_has_no_chooser() {
+        let colors = [
+            Rgba::parse("#ff0000").unwrap(),
+            Rgba::parse("#00ff00").unwrap(),
+        ];
+        let r = Ring::colors_only(500.0, 500.0, &colors, 1000.0, 1000.0);
+        assert!(matches!(r.pick(1), Some(Pick::Color(_))));
+        assert!(r.pick(2).is_none());
+        let (x, y) = r.node_pos(1);
+        assert_eq!(r.node_at(x, y), Some(1));
     }
 
     #[test]

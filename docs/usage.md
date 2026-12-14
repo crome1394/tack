@@ -72,6 +72,7 @@ shows the size and a bar for it:
 | While drawing | |
 |---|---|
 | Scroll | Size (shown by the pointer, with a bar) |
+| Middle-click | Color ring: your palette around the pointer; release or click on a color (Esc closes it) |
 | Shift+drag | Straight lines, squares, circles |
 | Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y | Undo, redo |
 | Typing text: Enter, Shift+Enter, Esc | Finish, new line, drop it |

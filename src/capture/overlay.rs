@@ -9,7 +9,8 @@ use super::grab::Shot;
 use super::keys::{self, Key};
 use super::marks::{self, Marks};
 use super::select::{Grab, Rect, Selection, smallest_at};
-use crate::editor::doc::Tool;
+use crate::editor::doc::{Rgba, Tool};
+use crate::editor::ring::{self, Pick, Ring};
 use gtk::subclass::prelude::*;
 use gtk::{gdk, glib, graphene, gsk, prelude::*};
 use std::cell::{Cell, RefCell};
@@ -105,6 +106,10 @@ struct View {
     pointer: (f64, f64),
     /// The tool size, shown by the pointer for a moment after a scroll.
     size_badge: Option<f64>,
+    /// The middle-click color ring, while it is open on this monitor.
+    ring: Option<Ring>,
+    /// A left press that picked from the ring: its drag does nothing else.
+    ring_click: bool,
 }
 
 /// How long the size badge stays after the last scroll.
@@ -166,6 +171,8 @@ pub fn open(
             rects: local,
             pointer: (0.0, 0.0),
             size_badge: None,
+            ring: None,
+            ring_click: false,
         }));
         let canvas = Canvas::new(texture, view.clone(), shot.scale, marks.clone(), s.area);
         let overlay = gtk::Overlay::new();
@@ -410,15 +417,18 @@ fn build_tools(shared: &Rc<Shared>, i: usize) {
         if n == 0 {
             b.set_margin_start(6);
         }
-        on_press(&b, shared, move |shared| {
-            shared.marks.editor.borrow_mut().set_color(color);
-            sync_tools(shared);
-            redraw(shared);
-        });
+        on_press(&b, shared, move |shared| pick_color(shared, color));
         row.append(&b);
         swatches.push(b);
     }
     *ui.swatches.borrow_mut() = swatches;
+}
+
+/// The color for what is drawn next, from a swatch or the ring.
+fn pick_color(shared: &Shared, color: Rgba) {
+    shared.marks.editor.borrow_mut().set_color(color);
+    sync_tools(shared);
+    redraw(shared);
 }
 
 fn pick_tool(shared: &Rc<Shared>, tool: Option<Tool>) {
@@ -601,6 +611,15 @@ fn wire_input(shared: &Rc<Shared>, i: usize) {
         drag.connect_drag_begin(move |g, x, y| {
             let Some(shared) = weak.upgrade() else { return };
             let ui = &shared.screens[i];
+            let ring = ui.view.borrow_mut().ring.take();
+            ui.view.borrow_mut().ring_click = ring.is_some();
+            if let Some(ring) = ring {
+                if let Some(Pick::Color(c)) = ring.node_at(x, y).and_then(|n| ring.pick(n)) {
+                    pick_color(&shared, c);
+                }
+                ui.canvas.queue_draw();
+                return;
+            }
             if bar_contains(ui, x, y) {
                 g.set_state(gtk::EventSequenceState::Denied);
                 return;
@@ -637,6 +656,9 @@ fn wire_input(shared: &Rc<Shared>, i: usize) {
             let Some((x, y)) = g.start_point() else {
                 return;
             };
+            if ui.view.borrow().ring_click {
+                return;
+            }
             if shared.marks.drawing.get() {
                 let square = g
                     .current_event_state()
@@ -658,6 +680,9 @@ fn wire_input(shared: &Rc<Shared>, i: usize) {
         drag.connect_drag_end(move |g, dx, dy| {
             let Some(shared) = weak.upgrade() else { return };
             let ui = &shared.screens[i];
+            if std::mem::take(&mut ui.view.borrow_mut().ring_click) {
+                return;
+            }
             if shared.marks.drawing.replace(false) {
                 if let Some((x, y)) = g.start_point() {
                     let square = g
@@ -725,7 +750,11 @@ fn wire_input(shared: &Rc<Shared>, i: usize) {
             {
                 let mut v = ui.view.borrow_mut();
                 v.pointer = (x, y);
-                if v.size_badge.is_some() {
+                let hover = v
+                    .ring
+                    .as_mut()
+                    .is_some_and(|r| r.sticky && r.set_hover(x, y));
+                if v.size_badge.is_some() || hover {
                     drop(v);
                     ui.canvas.queue_draw();
                 }
@@ -749,6 +778,66 @@ fn wire_input(shared: &Rc<Shared>, i: usize) {
         });
     }
     target.add_controller(motion);
+
+    // Middle button: the color ring, as in the editor. Release over a
+    // color to pick it; release without moving to leave it open for a click.
+    let middle = gtk::GestureDrag::new();
+    middle.set_button(gdk::BUTTON_MIDDLE);
+    {
+        let weak = Rc::downgrade(shared);
+        middle.connect_drag_begin(move |_, x, y| {
+            let Some(shared) = weak.upgrade() else { return };
+            let ui = &shared.screens[i];
+            let (w, h) = (ui.canvas.width() as f64, ui.canvas.height() as f64);
+            ui.view.borrow_mut().ring = Some(Ring::colors_only(x, y, &shared.marks.palette, w, h));
+            ui.canvas.queue_draw();
+        });
+    }
+    {
+        let weak = Rc::downgrade(shared);
+        middle.connect_drag_update(move |g, dx, dy| {
+            let Some(shared) = weak.upgrade() else { return };
+            let ui = &shared.screens[i];
+            let Some((x, y)) = g.start_point() else {
+                return;
+            };
+            let changed = ui
+                .view
+                .borrow_mut()
+                .ring
+                .as_mut()
+                .is_some_and(|r| r.set_hover(x + dx, y + dy));
+            if changed {
+                ui.canvas.queue_draw();
+            }
+        });
+    }
+    {
+        let weak = Rc::downgrade(shared);
+        middle.connect_drag_end(move |g, dx, dy| {
+            let Some(shared) = weak.upgrade() else { return };
+            let ui = &shared.screens[i];
+            let Some((x, y)) = g.start_point() else {
+                return;
+            };
+            let pick = {
+                let mut v = ui.view.borrow_mut();
+                let Some(ring) = v.ring.as_mut() else { return };
+                let over = ring.node_at(x + dx, y + dy).and_then(|n| ring.pick(n));
+                if over.is_some() || dx.hypot(dy) >= ring::STICKY_SLOP {
+                    v.ring = None;
+                } else {
+                    ring.sticky = true;
+                }
+                over
+            };
+            if let Some(Pick::Color(c)) = pick {
+                pick_color(&shared, c);
+            }
+            ui.canvas.queue_draw();
+        });
+    }
+    target.add_controller(middle);
 
     // Scroll: the size of what the tool draws.
     let scroll = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::VERTICAL);
@@ -789,6 +878,17 @@ fn wire_input(shared: &Rc<Shared>, i: usize) {
 }
 
 fn on_key(shared: &Rc<Shared>, keyval: gdk::Key, state: gdk::ModifierType) {
+    // Escape closes an open color ring before anything else.
+    if keyval == gdk::Key::Escape {
+        let mut closed = false;
+        for ui in &shared.screens {
+            closed |= ui.view.borrow_mut().ring.take().is_some();
+        }
+        if closed {
+            redraw(shared);
+            return;
+        }
+    }
     if marks_key(shared, keyval, state) {
         redraw(shared);
         return;
@@ -962,6 +1062,10 @@ mod imp {
             let marks = self.marks.borrow();
             let marks = marks.as_deref().map(|m| (m, self.area.get()));
             draw_overlay(&widget, snapshot, &v, w, h, self.scale.get(), marks);
+            if let (Some(ring), Some((m, _))) = (&v.ring, marks) {
+                let cr = snapshot.append_cairo(&graphene::Rect::new(0.0, 0.0, w, h));
+                ring.draw(&cr, m.editor.borrow().color);
+            }
         }
 
         fn size_allocate(&self, width: i32, height: i32, baseline: i32) {
