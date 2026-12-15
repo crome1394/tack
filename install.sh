@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Tack installer: checks dependencies, builds, and installs.
+# Tack installer: checks dependencies, builds, and installs. In a release
+# download (a bin/ folder next to this script) it installs the prebuilt
+# program instead: no Rust or compiler needed.
 #
 #   ./install.sh               install to ~/.local (no root)
 #   ./install.sh --system      install to /usr (asks for sudo)
@@ -11,7 +13,8 @@
 #
 # Missing packages are installed after asking: with pacman on Arch and
 # CachyOS, with apt on Debian, Ubuntu, Pop!_OS, and Mint, with dnf on
-# Fedora. On apt systems Rust comes from rustup (apt's is often too old);
+# Fedora. Building from source, Rust comes from rustup on apt systems
+# (apt's is often too old);
 # on apt and dnf systems the icon font is downloaded from the Nerd Fonts
 # releases. Elsewhere the script lists what to install and stops.
 #
@@ -32,6 +35,11 @@ WANT_OCR=1
 WANT_KEYS=1
 COSMIC_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/cosmic/com.system76.CosmicSettings.Shortcuts"
 COSMIC_KEYS="$COSMIC_DIR/v1/custom"
+APP_ID=io.github.crome1394.Tack
+# A release download: bin/tack is built with gtk4-layer-shell, and
+# bin/tack-plain without it, for systems that don't package it.
+PREBUILT=0
+[[ -x bin/tack && -x bin/tack-plain ]] && PREBUILT=1
 
 RUST_MIN=1.93
 GTK_MIN=4.14
@@ -81,9 +89,31 @@ ask() {
 # version_ge A B: A >= B, comparing like version numbers.
 version_ge() { printf '%s\n%s\n' "$2" "$1" | sort -V -C; }
 
+# The prebuilt install, as `make install` does it for a build: no make
+# needed, since desktops don't all have it.
+install_prebuilt() {
+  local bin=$1 apps="$PREFIX/share/applications" icons="$PREFIX/share/icons/hicolor/scalable/apps"
+  "${SUDO[@]}" install -Dm755 "$bin" "$PREFIX/bin/tack"
+  "${SUDO[@]}" install -d "$apps" "$icons"
+  for f in "$APP_ID" "$APP_ID.Settings"; do
+    sed "s|@BINDIR@|$PREFIX/bin|" "data/$f.desktop.in" | "${SUDO[@]}" tee "$apps/$f.desktop" >/dev/null
+    "${SUDO[@]}" chmod 644 "$apps/$f.desktop"
+  done
+  "${SUDO[@]}" install -m644 "data/$APP_ID.svg" "$icons/$APP_ID.svg"
+  update-desktop-database "$apps" 2>/dev/null || true
+  gtk-update-icon-cache -qtf "$PREFIX/share/icons/hicolor" 2>/dev/null || true
+}
+
 if ((UNINSTALL)); then
   say "Removing Tack from $PREFIX"
-  "${SUDO[@]}" make uninstall PREFIX="$PREFIX"
+  if ((PREBUILT)); then
+    "${SUDO[@]}" rm -f "$PREFIX/bin/tack" "$PREFIX/share/applications/$APP_ID.desktop" \
+      "$PREFIX/share/applications/$APP_ID.Settings.desktop" \
+      "$PREFIX/share/icons/hicolor/scalable/apps/$APP_ID.svg"
+    update-desktop-database "$PREFIX/share/applications" 2>/dev/null || true
+  else
+    "${SUDO[@]}" make uninstall PREFIX="$PREFIX"
+  fi
   for f in "$COSMIC_DIR"/v*/custom; do
     if [[ -f $f ]] && grep -q '// tack: begin' "$f"; then
       say "Removing Tack's keys from COSMIC's shortcuts (backup: $f.bak)"
@@ -115,8 +145,15 @@ rust_ok() {
   have cargo && have rustc || return 1
   version_ge "$(rustc --version | awk '{print $2}')" "$RUST_MIN"
 }
-gtk_ok() { have pkg-config && pkg-config --atleast-version="$GTK_MIN" gtk4 2>/dev/null; }
-layer_ok() { have pkg-config && pkg-config --exists gtk4-layer-shell-0 2>/dev/null; }
+# Prebuilt, a library is there when the program that needs it starts: a
+# missing library, or a GTK too old for its symbols, stops it loading.
+if ((PREBUILT)); then
+  gtk_ok() { bin/tack-plain --version >/dev/null 2>&1; }
+  layer_ok() { bin/tack --version >/dev/null 2>&1; }
+else
+  gtk_ok() { have pkg-config && pkg-config --atleast-version="$GTK_MIN" gtk4 2>/dev/null; }
+  layer_ok() { have pkg-config && pkg-config --exists gtk4-layer-shell-0 2>/dev/null; }
+fi
 
 # gtk4-layer-shell puts the capture overlay above every window. Ubuntu
 # 24.04 doesn't package it; there Tack is built without it and the
@@ -125,8 +162,9 @@ layer_available() {
   case $FAMILY in
     arch | dnf) return 0 ;;
     apt)
-      local c
-      c=$(apt-cache policy libgtk4-layer-shell-dev 2>/dev/null | awk '/Candidate:/ {print $2}')
+      local c pkg=libgtk4-layer-shell-dev
+      ((PREBUILT)) && pkg=libgtk4-layer-shell0
+      c=$(apt-cache policy "$pkg" 2>/dev/null | awk '/Candidate:/ {print $2}')
       [[ -n $c && $c != "(none)" ]] ;;
     *) return 1 ;;
   esac
@@ -143,15 +181,19 @@ font_ok() {
 needs=()      # required to build or run
 wants=()      # nice to have
 say "Checking dependencies"
-rust_ok || needs+=(rust)
-have cc || needs+=(cc)
-have make || needs+=(make)
-have pkg-config || needs+=(pkgconf)
+if ((!PREBUILT)); then
+  rust_ok || needs+=(rust)
+  have cc || needs+=(cc)
+  have make || needs+=(make)
+  have pkg-config || needs+=(pkgconf)
+fi
 gtk_ok || needs+=(gtk4)
+NO_LAYER=0
 if ! layer_ok; then
   if layer_available; then
     needs+=(layer-shell)
   else
+    NO_LAYER=1
     export CARGO_FLAGS=--no-default-features
     warn "gtk4-layer-shell isn't packaged here: the capture overlay will be a fullscreen window."
   fi
@@ -165,6 +207,15 @@ have tesseract || wants+=(ocr)
 # The package for a need, or nothing when it doesn't come from the
 # package manager on this system.
 package() {
+  # Prebuilt, only the libraries themselves; a build needs their headers.
+  if ((PREBUILT)); then
+    case $FAMILY:$1 in
+      apt:gtk4) echo libgtk-4-1; return ;;
+      apt:layer-shell) echo libgtk4-layer-shell0; return ;;
+      dnf:gtk4) echo gtk4; return ;;
+      dnf:layer-shell) echo gtk4-layer-shell; return ;;
+    esac
+  fi
   case $FAMILY:$1 in
     arch:rust) have rustup || echo rust ;;   # rustup and rust conflict
     arch:cc) echo gcc ;;
@@ -237,7 +288,7 @@ else
   # An old release can't get a new enough GTK from its own archive. Say
   # so now, before installing anything.
   if [[ $FAMILY == apt && " ${needs[*]} " == *" gtk4 "* ]]; then
-    candidate=$(apt-cache policy libgtk-4-dev 2>/dev/null | awk '/Candidate:/ {print $2}')
+    candidate=$(apt-cache policy "$(package gtk4)" 2>/dev/null | awk '/Candidate:/ {print $2}')
     candidate=${candidate#*:}
     if [[ -z $candidate || $candidate == "(none)" ]] || ! version_ge "$candidate" "$GTK_MIN"; then
       die "this release offers GTK ${candidate:-none}; Tack needs GTK $GTK_MIN or newer
@@ -271,7 +322,7 @@ else
 
   # Rust: pacman's and dnf's are current; apt's is often too old, so use
   # rustup there (and wherever the packaged one is still too old).
-  if ! rust_ok; then
+  if ((!PREBUILT)) && ! rust_ok; then
     if have rustup; then
       ask "Update Rust with rustup (needs $RUST_MIN or newer)?" ||
         die "install Rust $RUST_MIN or newer, then run this again."
@@ -308,17 +359,28 @@ else
     fc-cache -f "$FONT_DIR" >/dev/null
   fi
 
-  gtk_ok || die "GTK $GTK_MIN or newer (with headers) is still missing."
-  [[ -n ${CARGO_FLAGS:-} ]] || layer_ok || die "gtk4-layer-shell (with headers) is still missing."
+  headers=" (with headers)"
+  ((PREBUILT)) && headers=
+  gtk_ok || die "GTK $GTK_MIN or newer$headers is still missing."
+  ((NO_LAYER)) || layer_ok || die "gtk4-layer-shell$headers is still missing."
   font_ok || die "the Symbols Nerd Font is still missing."
-  have cc || die "a C compiler (cc) is still missing."
+  ((PREBUILT)) || have cc || die "a C compiler (cc) is still missing."
 fi
 
-say "Building (release)"
-make build
+if ((PREBUILT)); then
+  # The layer-shell build when it starts here; else the plain one.
+  if layer_ok; then bin=bin/tack; else bin=bin/tack-plain; fi
+  gtk_ok || die "the prebuilt Tack doesn't start here: $(bin/tack-plain --version 2>&1 | head -1)
+  It needs GTK $GTK_MIN or newer; build from source instead (see docs/install.md)."
+  say "Installing $("$bin" --version) to $PREFIX"
+  install_prebuilt "$bin"
+else
+  say "Building (release)"
+  make build
 
-say "Installing to $PREFIX"
-"${SUDO[@]}" make install PREFIX="$PREFIX"
+  say "Installing to $PREFIX"
+  "${SUDO[@]}" make install PREFIX="$PREFIX"
+fi
 
 case ":$PATH:" in
   *":$PREFIX/bin:"*) ;;
