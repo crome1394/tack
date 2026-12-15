@@ -252,7 +252,7 @@ fn select_region(
         main_is,
         ocr: action == CaptureAction::Text || ocr::available(),
         hint: match (action, pick) {
-            (_, Pick::Screen) => "Click a monitor to capture it".into(),
+            (_, Pick::Screen) => "Move onto a monitor, then click".into(),
             (CaptureAction::Text, _) => "Drag over the text".into(),
             (_, Pick::Smart) => "Drag a region, or click a window".into(),
             (_, Pick::Region) => "Drag a region".into(),
