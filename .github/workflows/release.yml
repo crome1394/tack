@@ -1,0 +1,94 @@
+name: Release
+
+# Pushing a tag vX.Y.Z builds Tack twice and publishes a GitHub release with
+# one download holding both builds; install.sh in it picks the one that
+# starts. Run it by hand (Actions > Release > Run workflow) to build the
+# download without releasing it.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          # With gtk4-layer-shell, on Debian 13's glibc 2.41: runs on
+          # Debian 13, Ubuntu 26.04 (Pop!_OS 26.04), Fedora, and Arch.
+          - name: layer
+            image: debian:13
+            flags: ""
+            layer: libgtk4-layer-shell-dev
+          # Without it, for Ubuntu 24.04 and Linux Mint 22 (GTK 4.14,
+          # glibc 2.39), which don't package it.
+          - name: plain
+            image: ubuntu:24.04
+            flags: --no-default-features
+            layer: ""
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    steps:
+      - name: Packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git \
+            build-essential pkg-config libgtk-4-dev ${{ matrix.layer }}
+      - uses: actions/checkout@v4
+      - name: Rust
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs |
+            sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Build
+        run: cargo build --release --locked ${{ matrix.flags }}
+      - name: Check it starts
+        run: ./target/release/tack --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tack-${{ matrix.name }}
+          path: target/release/tack
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: builds
+      - name: Assemble
+        id: dist
+        run: |
+          chmod +x builds/*/tack
+          file=$(scripts/dist.sh builds/tack-layer/tack builds/tack-plain/tack dist)
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tack-download
+          path: dist/
+      - name: Release notes from the changelog
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          grep -qx "version = \"$version\"" Cargo.toml ||
+            { echo "The tag says $version; Cargo.toml doesn't" >&2; exit 1; }
+          awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }
+          ' CHANGELOG.md > notes.md
+          [ -s notes.md ] || { echo "No CHANGELOG section for $version" >&2; exit 1; }
+      - name: Publish
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --title "Tack ${GITHUB_REF_NAME#v}" \
+            --notes-file notes.md dist/*

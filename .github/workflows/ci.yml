@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # Debian 13 packages gtk4-layer-shell, so the default features build.
+    runs-on: ubuntu-24.04
+    container: debian:13
+    steps:
+      - name: Packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git \
+            build-essential make pkg-config libgtk-4-dev libgtk4-layer-shell-dev
+      - uses: actions/checkout@v4
+      - name: Rust
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs |
+            sh -s -- -y --profile minimal --component rustfmt,clippy
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Format, lint, test
+        run: make check
+      - name: Build without layer shell
+        run: cargo build --locked --no-default-features
