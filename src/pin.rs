@@ -318,7 +318,7 @@ fn connect_menu(window: &gtk::Window, picture: &gtk::Picture, path: &Path) {
 fn copy_pin(path: &Path) {
     let result = std::fs::read(path)
         .map_err(|e| e.to_string())
-        .and_then(|b| clipboard::copy_png(&b, None));
+        .and_then(|b| clipboard::copy_png(&b, config::copy_command().as_deref()));
     match result {
         Ok(()) => notify::send("Copied to clipboard", "", None),
         Err(e) => notify::send("Copy failed", &e, None),

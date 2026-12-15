@@ -54,6 +54,8 @@ All notable changes to Tack. The format follows
 - Needs Rust 1.93 or newer and, where packaged, gtk4-layer-shell.
 
 ### Fixed
+- A pin's Copy uses `copy-command` from the config, as the editor and
+  capture do; it always used wl-copy.
 - Capture file names stay in the folder: `.`, `..`, and names whose date
   codes write a `/` (`%D`, `%x`) are refused, and checked again on save.
 - Editor: one title bar on GNOME, COSMIC, and KDE. Tack's header is now

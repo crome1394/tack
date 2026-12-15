@@ -603,6 +603,16 @@ fn ocr_from(o: OcrFile, legacy: &[(String, String)]) -> Ocr {
     }
 }
 
+/// The configured copy command, for the pins' Copy (read when used, so a
+/// change applies to pins already open).
+pub fn copy_command() -> Option<String> {
+    read_file(&config_dir().join("config.toml"))
+        .ok()?
+        .general
+        .copy_command
+        .filter(|c| !c.trim().is_empty())
+}
+
 /// Folder the pin menu's Save writes to.
 pub fn pin_save_dir() -> PathBuf {
     let file = read_file(&config_dir().join("config.toml")).unwrap_or_default();
