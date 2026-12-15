@@ -56,6 +56,12 @@ notify = true                            # a toast with the start of the text
 command = "~/bin/append-note"            # optional: gets the text on stdin
 ```
 
+`file-name` takes strftime codes (`%Y`, `%m`, `%d`, `%H`, `%M`, `%S`, …).
+With the codes filled in it must be one file name: not empty, `.` or `..`,
+and no `/`. `%D` and `%x` write slashes, so use `%m-%d-%y`. A name that
+breaks this is refused by the settings window and `tack config set`, and
+ignored (the default is used) if written into the file by hand.
+
 `command` is one program name or path with no arguments; put arguments in
 a small script. It gets the text on stdin: see
 [Doing more with the text](usage.md#doing-more-with-the-text) for how it

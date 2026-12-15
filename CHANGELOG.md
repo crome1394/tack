@@ -54,6 +54,8 @@ All notable changes to Tack. The format follows
 - Needs Rust 1.93 or newer and, where packaged, gtk4-layer-shell.
 
 ### Fixed
+- Capture file names stay in the folder: `.`, `..`, and names whose date
+  codes write a `/` (`%D`, `%x`) are refused, and checked again on save.
 - Editor: one title bar on GNOME, COSMIC, and KDE. Tack's header is now
   the window's title bar; the desktop added a second one above it.
 - Capture overlay: middle-click opens the color ring, as in the editor.

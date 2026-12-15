@@ -94,8 +94,11 @@ pub fn page(window: &gtk::Window, c: &Capture) -> Page {
             return Err("Capture: use a full folder path, like ~/Pictures/Screenshots.".into());
         }
         let file = name.text().trim().to_string();
-        if file.is_empty() || file.contains('/') {
-            return Err("Capture: the file name can't be empty or have a /.".into());
+        if !crate::config::file_name_ok(&file) {
+            return Err(format!(
+                "Capture: the file name {}.",
+                crate::config::FILE_NAME_RULE
+            ));
         }
         let values: Vec<(&'static str, String)> =
             buttons.iter().map(|(k, b)| (*k, b.value())).collect();

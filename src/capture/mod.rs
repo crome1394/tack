@@ -312,7 +312,13 @@ fn finish(
 /// Saves into the capture folder under a fresh name.
 fn save(image: &mut ImageSurface, cfg: &Capture) -> Result<PathBuf, String> {
     std::fs::create_dir_all(&cfg.folder).map_err(|e| format!("{}: {e}", cfg.folder.display()))?;
-    let name = crate::editor::actions::format_name(&cfg.file_name);
+    let mut name = crate::editor::actions::format_name(&cfg.file_name);
+    // The config is checked on load; this catches what slips past it,
+    // so a save never leaves the folder.
+    if !config::single_name(&name) {
+        eprintln!("tack: file name {name:?} isn't one name; using the default");
+        name = crate::editor::actions::format_name(config::CAPTURE_FILE_NAME);
+    }
     let mut path = cfg.folder.join(&name);
     if path.exists() {
         let stem = path

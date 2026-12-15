@@ -149,6 +149,28 @@ pub struct Ocr {
 }
 
 /// tesseract languages: codes joined by +.
+/// A capture file name template that, with its date codes filled in, is
+/// one ordinary name in the folder: not empty, `.` or `..`, and no `/`
+/// (`%D` gives "12/14/26").
+pub fn file_name_ok(template: &str) -> bool {
+    let t = template.trim();
+    !t.is_empty() && !t.contains('/') && single_name(&crate::editor::actions::format_name(t))
+}
+
+/// One ordinary path component.
+pub fn single_name(name: &str) -> bool {
+    use std::path::Component;
+    let mut parts = Path::new(name).components();
+    !name.contains('/')
+        && matches!(
+            (parts.next(), parts.next()),
+            (Some(Component::Normal(_)), None)
+        )
+}
+
+pub const FILE_NAME_RULE: &str =
+    "can't be empty, . or .., or have a / (%D and %x give one, so use %m-%d-%y)";
+
 pub fn ocr_lang_ok(lang: &str) -> bool {
     !lang.is_empty()
         && lang
@@ -531,7 +553,8 @@ fn capture_from(c: CaptureFile, legacy: &[(String, String)]) -> Capture {
             .unwrap_or_else(pictures_dir),
         file_name: c
             .file_name
-            .filter(|n| !n.trim().is_empty() && !n.contains('/'))
+            .map(|n| n.trim().to_string())
+            .filter(|n| file_name_ok(n))
             .unwrap_or_else(|| CAPTURE_FILE_NAME.into()),
         notify: c.notify.or(flag("screenshot_notify")).unwrap_or(true),
         adjust: c.adjust.or(flag("screenshot_adjust")).unwrap_or(true),
@@ -645,6 +668,24 @@ mod tests {
         let c = capture_from(CaptureFile::default(), &[]);
         assert!(c.adjust && c.notify);
         assert_eq!(c.keys, CaptureKeys::default());
+    }
+
+    #[test]
+    fn file_names_stay_in_the_folder() {
+        for good in [
+            CAPTURE_FILE_NAME,
+            "shot.png",
+            "a..b.png",
+            ".hidden.png",
+            "%Y %H.png",
+        ] {
+            assert!(file_name_ok(good), "{good}");
+        }
+        for bad in [
+            "", "  ", ".", "..", "a/b.png", "%D.png", "%x.png", "/abs.png",
+        ] {
+            assert!(!file_name_ok(bad), "{bad}");
+        }
     }
 
     #[test]

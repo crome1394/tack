@@ -73,8 +73,8 @@ fn check(name: &str, v: &str) -> Result<Pair, String> {
             }
         }
         "capture.file-name" => {
-            if v.is_empty() || v.contains('/') {
-                Err(format!("{name}: can't be empty or have a /"))
+            if !crate::config::file_name_ok(v) {
+                Err(format!("{name}: {}", crate::config::FILE_NAME_RULE))
             } else {
                 pair("capture", "file-name", toml_string(v))
             }
