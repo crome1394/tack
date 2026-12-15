@@ -143,7 +143,8 @@ pub enum Command {
     /// and draw on it, then save, copy, pin, or edit it
     Capture {
         /// smart: drag a region or click a window; region: drag only;
-        /// window: same as smart; screen: the focused monitor at once;
+        /// window: same as smart; screen: a whole monitor (outside Hyprland,
+        /// with several, click one);
         /// last: open the newest capture in the editor
         #[arg(value_enum, default_value = "smart")]
         mode: CaptureMode,

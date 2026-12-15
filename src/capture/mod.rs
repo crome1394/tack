@@ -76,13 +76,30 @@ pub fn run(cli: &Cli, mode: CaptureMode, action: CaptureAction) -> ExitCode {
     };
 
     let marks = Rc::new(marks::Marks::new(&shot, settings));
-    let picked = if mode == CaptureMode::Screen {
-        let focused = hyprland.then(hypr::focused_monitor).flatten();
-        let screen = screens
-            .iter()
-            .find(|s| focused.is_some() && s.monitor.connector().map(|c| c.to_string()) == focused)
-            .unwrap_or(&screens[0]);
-        Some((Choice::Default, screen.area))
+    // Screen mode: Hyprland names the focused monitor, and one monitor is
+    // the only choice. Otherwise Wayland doesn't say where the pointer is
+    // until it is over a window of ours, so the overlay asks for a click.
+    let focused = (mode == CaptureMode::Screen && hyprland)
+        .then(hypr::focused_monitor)
+        .flatten()
+        .and_then(|name| {
+            screens
+                .iter()
+                .find(|s| s.monitor.connector().map(|c| c.to_string()) == Some(name.clone()))
+        })
+        .or_else(|| (screens.len() == 1).then(|| &screens[0]));
+    let picked = if mode == CaptureMode::Screen && focused.is_some() {
+        focused.map(|s| (Choice::Default, s.area))
+    } else if mode == CaptureMode::Screen {
+        select_region(
+            shot.clone(),
+            screens,
+            &[],
+            &cfg,
+            action,
+            Pick::Screen,
+            marks.clone(),
+        )
     } else {
         let smart = matches!(mode, CaptureMode::Smart | CaptureMode::Window);
         let mut rects = if smart && hyprland {
@@ -99,7 +116,7 @@ pub fn run(cli: &Cli, mode: CaptureMode, action: CaptureAction) -> ExitCode {
             &rects,
             &cfg,
             action,
-            smart,
+            if smart { Pick::Smart } else { Pick::Region },
             marks.clone(),
         )
     };
@@ -207,28 +224,40 @@ fn main_label(action: CaptureAction) -> (&'static str, Option<Choice>) {
 }
 
 /// Runs the overlay until a choice or a cancel.
+/// What the overlay lets you pick.
+#[derive(Clone, Copy, PartialEq)]
+enum Pick {
+    Region,
+    /// A region, or click a window or monitor.
+    Smart,
+    /// A whole monitor: the one under the pointer.
+    Screen,
+}
+
 fn select_region(
     shot: Rc<grab::Shot>,
     screens: Vec<Screen>,
     rects: &[Rect],
     cfg: &Capture,
     action: CaptureAction,
-    smart: bool,
+    pick: Pick,
     marks: Rc<marks::Marks>,
 ) -> Option<(Choice, Rect)> {
     let (label, main_is) = main_label(action);
     let opts = Opts {
         keys: overlay::Keys::from_config(&cfg.keys),
         adjust: cfg.adjust,
-        smart,
+        smart: pick == Pick::Smart,
         main_label: label.to_string(),
         main_is,
         ocr: action == CaptureAction::Text || ocr::available(),
-        hint: match (action, smart) {
+        hint: match (action, pick) {
+            (_, Pick::Screen) => "Click a monitor to capture it".into(),
             (CaptureAction::Text, _) => "Drag over the text".into(),
-            (_, true) => "Drag a region, or click a window".into(),
-            (_, false) => "Drag a region".into(),
+            (_, Pick::Smart) => "Drag a region, or click a window".into(),
+            (_, Pick::Region) => "Drag a region".into(),
         },
+        pick_screen: pick == Pick::Screen,
     };
     let answer: Rc<RefCell<Option<(Choice, Rect)>>> = Rc::new(RefCell::new(None));
     let app = gtk::Application::builder()

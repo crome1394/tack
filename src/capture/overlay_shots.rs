@@ -152,6 +152,7 @@ fn capture_screenshots() {
             main_is: None,
             ocr: true,
             hint: "Drag a region, or click a window".into(),
+            pick_screen: false,
         };
         let screens = vec![Screen {
             monitor,

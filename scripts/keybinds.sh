@@ -22,7 +22,7 @@ set -euo pipefail
 KEYS='|Print|capture smart both|Screenshot: region or window, save and copy
 Shift|Print|capture region copy|Screenshot: region, copy only
 Super|Print|capture region edit|Screenshot: region, save and open in Tack
-Super Shift|Print|capture screen copy|Screenshot: focused monitor, copy only
+Super Shift|Print|capture screen copy|Screenshot: a monitor, copy only
 Alt|Print|capture window copy|Screenshot: pick a window, copy only
 Super Alt|comma|capture last|Edit the latest screenshot
 Ctrl|Print|ocr|Read a region'"'"'s text (OCR) and copy it'

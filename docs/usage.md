@@ -24,7 +24,7 @@ saved. Then a key or a button under the region finishes.
 | `smart` (default) | Drag a region, or click a window or the screen |
 | `region` | Drag a region |
 | `window` | Same as smart |
-| `screen` | The focused monitor, at once |
+| `screen` | A whole monitor: on Hyprland or with one monitor, the focused one at once; otherwise click the one to capture |
 | `last` | Open the newest capture in the editor |
 
 | Action (what Enter does) | |

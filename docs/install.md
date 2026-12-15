@@ -47,7 +47,7 @@ The same keys everywhere (`scripts/keybinds.sh list`):
 | Print | `tack capture`: a region or window, saved and copied |
 | Shift+Print | a region, copied only |
 | Super+Print | a region, saved and opened in Tack |
-| Super+Shift+Print | the focused monitor, copied only |
+| Super+Shift+Print | a whole monitor, copied only |
 | Alt+Print | a window, copied only |
 | Super+Alt+, | edit the latest screenshot |
 | Ctrl+Print | `tack ocr`: read a region's text and copy it |

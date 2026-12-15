@@ -78,6 +78,9 @@ pub struct Opts {
     pub ocr: bool,
     /// The hint before the first region.
     pub hint: String,
+    /// Screen mode where the focused monitor isn't known: the monitor
+    /// under the pointer is selected, and a click captures it.
+    pub pick_screen: bool,
 }
 
 /// A monitor and its place in the desktop, in logical pixels.
@@ -571,6 +574,32 @@ fn active(shared: &Shared) -> Option<&ScreenUi> {
         .find(|ui| ui.view.borrow().sel.rect.is_some())
 }
 
+/// Screen mode without a known focused monitor: selects the whole of
+/// monitor `i`, the one under the pointer, and clears the others.
+fn pick_screen(shared: &Shared, i: usize) {
+    if !shared.opts.pick_screen || shared.finished.get() {
+        return;
+    }
+    let ui = &shared.screens[i];
+    if ui.view.borrow().sel.rect.is_some() {
+        return;
+    }
+    for (j, other) in shared.screens.iter().enumerate() {
+        if j != i && other.view.borrow().sel.rect.is_some() {
+            other.view.borrow_mut().sel.clear();
+            relayout(other);
+        }
+    }
+    ui.view
+        .borrow_mut()
+        .sel
+        .set(Rect::new(0.0, 0.0, ui.area.w, ui.area.h));
+    relayout(ui);
+    // relayout hides the hint once there is a region; here it says what
+    // a click does.
+    ui.hint.set_visible(true);
+}
+
 fn finish(shared: &Shared, choice: Option<Choice>) {
     if shared.finished.get() {
         return;
@@ -630,6 +659,13 @@ fn wire_input(shared: &Rc<Shared>, i: usize) {
                 shared.marks.aim(ui.area);
                 shared.marks.editor.borrow_mut().press(x, y);
                 ui.canvas.queue_draw();
+                return;
+            }
+            if shared.opts.pick_screen {
+                // A press on the monitor captures it.
+                pick_screen(&shared, i);
+                g.set_state(gtk::EventSequenceState::Denied);
+                finish(&shared, Some(Choice::Default));
                 return;
             }
             shared.marks.editor.borrow_mut().finish_text();
@@ -744,8 +780,17 @@ fn wire_input(shared: &Rc<Shared>, i: usize) {
     let motion = gtk::EventControllerMotion::new();
     {
         let weak = Rc::downgrade(shared);
+        motion.connect_enter(move |_, _, _| {
+            if let Some(shared) = weak.upgrade() {
+                pick_screen(&shared, i);
+            }
+        });
+    }
+    {
+        let weak = Rc::downgrade(shared);
         motion.connect_motion(move |_, x, y| {
             let Some(shared) = weak.upgrade() else { return };
+            pick_screen(&shared, i);
             let ui = &shared.screens[i];
             {
                 let mut v = ui.view.borrow_mut();
