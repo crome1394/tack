@@ -6,7 +6,13 @@ All notable changes to Tack. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-14
+
 ### Added
+- Release downloads: a prebuilt Tack for x86_64 Linux, built by GitHub
+  Actions. Its `install.sh` installs only the libraries Tack needs (no
+  Rust or compiler) and picks the build that runs: with gtk4-layer-shell,
+  or without it on Ubuntu 24.04 and Mint 22.
 - `tack capture`: freezes the screen and lets you drag a region or click a
   window (Hyprland), then adjust it (move, resize from edges and corners,
   arrows nudge) before it is saved. A toolbar under the region and keys

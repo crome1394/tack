@@ -1,6 +1,6 @@
 # Maintainer: crome1394 <6626555+crome1394@users.noreply.github.com>
 pkgname=tack
-pkgver=0.1.0
+pkgver=1.0.0
 pkgrel=1
 pkgdesc="Screenshot editor with flameshot-style screen pins for Wayland (satty-compatible)"
 arch=('x86_64' 'aarch64')
@@ -9,7 +9,7 @@ license=('MIT')
 depends=('gtk4' 'gtk4-layer-shell' 'gdk-pixbuf2' 'pango' 'cairo' 'ttf-nerd-fonts-symbols')
 makedepends=('cargo' 'git')
 optdepends=('grim: fast screen grabs for tack capture (else the screenshot portal)'
-            'tesseract: tack ocr and the Text button'
+            'tesseract: tack ocr and the OCR button'
             'tesseract-data-eng: English for OCR'
             'wl-clipboard: keep copies after tack exits'
             'libnotify: save and copy notifications'

@@ -5,7 +5,7 @@
 **Mark up a screenshot. Pin it to your screen. Get back to work.**
 
 <p>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.0-blue" alt="Version 0.1.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.0.0-blue" alt="Version 1.0.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/rust-1.93%2B-orange?logo=rust" alt="Rust 1.93+">
   <img src="https://img.shields.io/badge/GTK-4.14%2B-4a86cf?logo=gtk" alt="GTK 4.14+">
@@ -40,10 +40,25 @@ script you already have.
 
 ## Quick start
 
+Download a release (x86_64, nothing to build):
+
+```sh
+curl -LO https://github.com/crome1394/tack/releases/latest/download/tack-1.0.0-x86_64-linux.tar.gz
+tar -xzf tack-1.0.0-x86_64-linux.tar.gz && cd tack-1.0.0-x86_64-linux
+./install.sh                           # to ~/.local, no root needed
+```
+
+Or build from source (any architecture; needs Rust 1.93+, which the
+installer sets up):
+
 ```sh
 git clone https://github.com/crome1394/tack.git && cd tack
-./install.sh                           # to ~/.local, no root needed
+./install.sh
+```
 
+Then:
+
+```sh
 tack capture                           # select, adjust, Enter: save + copy
 tack ocr                               # read a region's text and copy it
 tack pin shot.png                      # pin to the screen
@@ -52,7 +67,7 @@ tack pin shot.png                      # pin to the screen
 Works on Wayland: Arch-based systems, Ubuntu-based ones from 24.04
 (Pop!_OS 26.04, Mint, Debian 13), and Fedora, on Hyprland, COSMIC, KDE
 Plasma, and GNOME. `install.sh` installs what's missing with pacman, apt,
-or dnf.
+or dnf. Releases are on the [releases page](https://github.com/crome1394/tack/releases).
 See [Install](docs/install.md) for dependencies and desktop notes.
 
 ## Documentation

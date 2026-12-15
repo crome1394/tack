@@ -19,6 +19,28 @@ and can't run Tack.
 
 ## Quick install
 
+There are two ways in. Both use the same `install.sh`, with the same
+options, and give the same Tack.
+
+**Download a release** (x86_64): nothing to build, so no Rust or compiler.
+
+```sh
+curl -LO https://github.com/crome1394/tack/releases/latest/download/tack-1.0.0-x86_64-linux.tar.gz
+tar -xzf tack-1.0.0-x86_64-linux.tar.gz
+cd tack-1.0.0-x86_64-linux
+./install.sh            # to ~/.local, no root needed
+./install.sh --system   # or system-wide, to /usr
+```
+
+Or download it from the [releases page](https://github.com/crome1394/tack/releases),
+where each download's `.sha256` lets you check it
+(`sha256sum -c tack-*.sha256`). The download holds two builds: one with
+gtk4-layer-shell, for Arch, Fedora, Debian 13, and Ubuntu 26.04 (Pop!_OS
+26.04), and one without it, for Ubuntu 24.04 and Mint 22. The installer
+uses the one that starts on your system.
+
+**Build from source**: any architecture, and the newest code.
+
 ```sh
 git clone https://github.com/crome1394/tack.git
 cd tack
@@ -26,8 +48,8 @@ cd tack
 ./install.sh --system   # or system-wide, to /usr
 ```
 
-The script checks what's missing, asks, installs it, then builds and
-installs Tack. It asks separately about the optional packages and about
+The script checks what's missing, asks, installs it, then (from source)
+builds Tack and installs it. It asks separately about the optional packages and about
 OCR (`--no-ocr` skips that), then sets up the capture keys (`--no-keys`
 skips that). Add `--yes` to skip the questions. `./install.sh --uninstall`
 removes Tack again, and its COSMIC keys.
@@ -35,7 +57,7 @@ removes Tack again, and its COSMIC keys.
 | | Arch-based | Ubuntu-based |
 |---|---|---|
 | Packages | `pacman` | `apt` |
-| Rust | the `rust` package (or your rustup) | rustup, for your user (apt's Rust is too old) |
+| Rust (from source only) | the `rust` package (or your rustup) | rustup, for your user (apt's Rust is too old) |
 | Icon font | `ttf-nerd-fonts-symbols` | downloaded from the Nerd Fonts releases to `~/.local/share/fonts` |
 
 ## Capture keys
