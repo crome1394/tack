@@ -57,9 +57,11 @@ command = "~/bin/append-note"            # optional: gets the text on stdin
 ```
 
 `command` is one program name or path with no arguments; put arguments in
-a small script. Languages need their tesseract data: `tesseract-data-deu`
-on Arch, `tesseract-ocr-deu` on Ubuntu (`tesseract --list-langs` shows
-what is installed).
+a small script. It gets the text on stdin: see
+[Doing more with the text](usage.md#doing-more-with-the-text) for how it
+runs and example scripts. Languages need their tesseract data:
+`tesseract-data-deu` on Arch, `tesseract-ocr-deu` on Ubuntu,
+`tesseract-langpack-deu` on Fedora (see [Languages](usage.md#languages)).
 
 Capture keys are a letter, digit, F1–F12, or Return, Enter, Space, Tab,
 Backspace, Escape, Delete, Insert, Home, End, after up to three of Ctrl,

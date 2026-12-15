@@ -88,6 +88,79 @@ region with tesseract, copies it, and shows a toast with its start.
 The **OCR** button in `tack capture` does the same; it shows when
 tesseract is installed.
 
+### Languages
+
+Tesseract reads English (`eng`) unless you add others. Install the data
+for each language, then list them in **Settings → OCR** or with
+`tack config set ocr.lang eng+deu` (codes joined with `+`):
+
+| | Package for German (`deu`) | All languages |
+|---|---|---|
+| Arch | `tesseract-data-deu` | `pacman -Ss tesseract-data` |
+| Ubuntu, Pop!_OS, Mint, Debian | `tesseract-ocr-deu` | `apt search tesseract-ocr-` |
+| Fedora | `tesseract-langpack-deu` | `dnf search tesseract-langpack` |
+
+`tesseract --list-langs` shows what is installed. More languages make
+reading slower, so list only the ones you read.
+
+### Doing more with the text
+
+Tesseract always does the reading. **Program**, under **Then run** in
+Settings → OCR (`command` under `[ocr]`), names a program that gets the
+text afterwards: to keep a log of it, translate it, or open it in an
+editor, for example.
+
+How Tack runs it:
+
+- The text arrives on the program's **standard input**, as UTF-8, with
+  spaces and blank lines at the start and end removed. Nothing is passed as
+  arguments.
+- It runs after the text is copied (when copying is on) and before the
+  toast. Tack doesn't wait for it, and the program keeps running after
+  Tack exits. Its output is discarded.
+- When no text was found, it isn't run.
+- The value is one program: a name found on your `PATH`, or a path
+  (`~/` works). No spaces or arguments; only letters, digits, and
+  `. _ / ~ + -`. Anything else is ignored. To pass arguments, use a small
+  script.
+- The file must be executable (`chmod +x`). If it can't be found or run,
+  a toast says so.
+
+Set it in that field, or:
+
+```sh
+tack config set ocr.command ~/.local/bin/ocr-notes
+```
+
+Try a script by hand before binding it: `echo hello | ~/.local/bin/ocr-notes`.
+
+Examples (save one, then `chmod +x` it):
+
+```sh
+#!/bin/sh
+# ~/.local/bin/ocr-notes: add each result to a Markdown notes file.
+notes=~/Documents/ocr-notes.md
+{ printf '\n## %s\n\n' "$(date '+%Y-%m-%d %H:%M')"; cat; printf '\n'; } >> "$notes"
+```
+
+```sh
+#!/bin/sh
+# ~/.local/bin/ocr-open: open the text in your default text editor.
+f=$(mktemp --suffix=.txt)
+cat > "$f"
+xdg-open "$f"
+```
+
+```sh
+#!/bin/sh
+# ~/.local/bin/ocr-translate: translate into English and show it in a
+# notification. Needs translate-shell (the trans command).
+notify-send -a OCR "Translation" "$(trans -brief :en)"
+```
+
+To send the text only to the program, turn off **Copy the text** (or
+`tack config set ocr.copy false`); turn off the toast with `ocr.notify`.
+
 Keybinds for Hyprland:
 
 ```lua
