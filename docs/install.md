@@ -19,8 +19,26 @@ and can't run Tack.
 
 ## Quick install
 
-There are two ways in. Both use the same `install.sh`, with the same
-options, and give the same Tack.
+There are three ways in: a package on Debian and Ubuntu, a download that
+installs anywhere, or building from source. All give the same Tack.
+
+**A .deb package** (Debian, Ubuntu, Pop!_OS, Mint; x86_64): from the
+[releases page](https://github.com/crome1394/tack/releases), pick the one
+for your system, then install it with apt, which brings in what Tack needs
+(the icon font is in the package):
+
+| Package | For |
+|---|---|
+| `tack_1.0.0_amd64_ubuntu-24.04.deb` | Ubuntu 24.04, Linux Mint 22 |
+| `tack_1.0.0_amd64_debian-13-ubuntu-26.04.deb` | Debian 13, Ubuntu 26.04, Pop!_OS 26.04, and newer |
+
+```sh
+sudo apt install ./tack_1.0.0_amd64_ubuntu-24.04.deb
+tack keys          # the capture keys for your desktop (tack keys add on COSMIC)
+```
+
+`sudo apt remove tack` removes it. Updates aren't automatic: install the
+next release's package the same way.
 
 **Download a release** (x86_64): nothing to build, so no Rust or compiler.
 
@@ -37,7 +55,8 @@ where each download's `.sha256` lets you check it
 (`sha256sum -c tack-*.sha256`). The download holds two builds: one with
 gtk4-layer-shell, for Arch, Fedora, Debian 13, and Ubuntu 26.04 (Pop!_OS
 26.04), and one without it, for Ubuntu 24.04 and Mint 22. The installer
-uses the one that starts on your system.
+uses the one that starts on your system. The download and building from
+source both use `install.sh`, with the same options.
 
 **Build from source**: any architecture, and the newest code.
 
@@ -62,7 +81,8 @@ removes Tack again, and its COSMIC keys.
 
 ## Capture keys
 
-The same keys everywhere (`scripts/keybinds.sh list`):
+The same keys everywhere. `tack keys` lists them for your desktop, with
+how to bind them there:
 
 | Key | Does |
 |---|---|
@@ -74,15 +94,16 @@ The same keys everywhere (`scripts/keybinds.sh list`):
 | Super+Alt+, | edit the latest screenshot |
 | Ctrl+Print | `tack ocr`: read a region's text and copy it |
 
-- **COSMIC (Pop!_OS):** the installer asks, then adds them to
+- **COSMIC (Pop!_OS):** the installer asks (or run `tack keys add`), then adds them to
   `~/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1/custom`
   (backed up to `custom.bak`). Print then opens Tack instead of the COSMIC
   screenshot tool. A key you already bound is left alone. Change them in
   **Settings → Input Devices → Keyboard → Keyboard shortcuts**. If a
   future COSMIC stores shortcuts in a newer format than v1, the installer
   doesn't write the file and lists the commands to add there instead.
-- **Hyprland:** the installer prints the lines (Lua or `hyprland.conf`
-  style) for you to paste into your config.
+  `tack keys remove` takes them out again.
+- **Hyprland:** the installer (and `tack keys`) prints the lines (Lua or
+  `hyprland.conf` style) for you to paste into your config.
 - **GNOME:** add them in **Settings → Keyboard → View and Customize
   Shortcuts → Custom Shortcuts**. Print is GNOME's own screenshot key:
   remove it under **Screenshots** first, or use another key.

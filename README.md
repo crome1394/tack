@@ -48,8 +48,10 @@ tar -xzf tack-1.0.0-x86_64-linux.tar.gz && cd tack-1.0.0-x86_64-linux
 ./install.sh                           # to ~/.local, no root needed
 ```
 
-Or build from source (any architecture; needs Rust 1.93+, which the
-installer sets up):
+On Debian and Ubuntu there are also `.deb` packages on the
+[releases page](https://github.com/crome1394/tack/releases): see
+[Install](docs/install.md#quick-install). Or build from source (any
+architecture; needs Rust 1.93+, which the installer sets up):
 
 ```sh
 git clone https://github.com/crome1394/tack.git && cd tack

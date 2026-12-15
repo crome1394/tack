@@ -1,8 +1,8 @@
 name: Release
 
 # Pushing a tag vX.Y.Z builds Tack twice and publishes a GitHub release with
-# one download holding both builds; install.sh in it picks the one that
-# starts. Run it by hand (Actions > Release > Run workflow) to build the
+# one download holding both builds (install.sh in it picks the one that
+# starts), and a .deb of each build. Run it by hand (Actions > Release > Run workflow) to build the
 # download without releasing it.
 on:
   push:
@@ -23,12 +23,14 @@ jobs:
             image: debian:13
             flags: ""
             layer: libgtk4-layer-shell-dev
+            deb: debian-13-ubuntu-26.04
           # Without it, for Ubuntu 24.04 and Linux Mint 22 (GTK 4.14,
           # glibc 2.39), which don't package it.
           - name: plain
             image: ubuntu:24.04
             flags: --no-default-features
             layer: ""
+            deb: ubuntu-24.04
     runs-on: ubuntu-24.04
     container: ${{ matrix.image }}
     steps:
@@ -36,7 +38,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends ca-certificates curl git \
-            build-essential pkg-config libgtk-4-dev ${{ matrix.layer }}
+            build-essential pkg-config xz-utils libgtk-4-dev ${{ matrix.layer }}
       - uses: actions/checkout@v4
       - name: Rust
         run: |
@@ -47,10 +49,19 @@ jobs:
         run: cargo build --release --locked ${{ matrix.flags }}
       - name: Check it starts
         run: ./target/release/tack --version
+      # Here, where it was built: the package's Depends come from this
+      # system's libraries.
+      - name: Package (.deb)
+        run: scripts/deb.sh target/release/tack ${{ matrix.deb }} debs
       - uses: actions/upload-artifact@v4
         with:
           name: tack-${{ matrix.name }}
           path: target/release/tack
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb-${{ matrix.name }}
+          path: debs/
           if-no-files-found: error
 
   release:
@@ -69,6 +80,8 @@ jobs:
           chmod +x builds/*/tack
           file=$(scripts/dist.sh builds/tack-layer/tack builds/tack-plain/tack dist)
           echo "file=$file" >> "$GITHUB_OUTPUT"
+          cp builds/deb-*/* dist/
+          ls -l dist
       - uses: actions/upload-artifact@v4
         with:
           name: tack-download

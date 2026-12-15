@@ -13,6 +13,10 @@ All notable changes to Tack. The format follows
   Actions. Its `install.sh` installs only the libraries Tack needs (no
   Rust or compiler) and picks the build that runs: with gtk4-layer-shell,
   or without it on Ubuntu 24.04 and Mint 22.
+- .deb packages for Ubuntu 24.04 and Mint 22, and for Debian 13 and
+  Ubuntu 26.04 (with gtk4-layer-shell), with the icon font included.
+- `tack keys`: the capture keys and how to bind them on this desktop;
+  `tack keys add` and `tack keys remove` edit COSMIC's shortcuts.
 - `tack capture`: freezes the screen and lets you drag a region or click a
   window (Hyprland), then adjust it (move, resize from edges and corners,
   arrows nudge) before it is saved. A toolbar under the region and keys
