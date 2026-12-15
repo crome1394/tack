@@ -54,6 +54,8 @@ All notable changes to Tack. The format follows
 - Needs Rust 1.93 or newer and, where packaged, gtk4-layer-shell.
 
 ### Fixed
+- Installer: the Symbols Nerd Font comes from a pinned release (v3.5.1)
+  and is checked against its SHA-256; only the font files are unpacked.
 - A pin's Copy uses `copy-command` from the config, as the editor and
   capture do; it always used wl-copy.
 - Capture file names stay in the folder: `.`, `..`, and names whose date

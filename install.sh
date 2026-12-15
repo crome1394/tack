@@ -35,7 +35,13 @@ COSMIC_KEYS="$COSMIC_DIR/v1/custom"
 
 RUST_MIN=1.93
 GTK_MIN=4.14
-FONT_URL=https://github.com/ryanoasis/nerd-fonts/releases/latest/download/NerdFontsSymbolsOnly.tar.xz
+# A pinned release and its SHA-256, so the download can't change under us.
+# To update: pick a release, then
+#   gh api repos/ryanoasis/nerd-fonts/releases/tags/vX.Y.Z \
+#     -q '.assets[] | select(.name=="NerdFontsSymbolsOnly.tar.xz") | .digest'
+FONT_VERSION=v3.5.1
+FONT_SHA256=01172f37db8543edb102e5cb5c64101c9f4686630804d49b419aa07b23a69996
+FONT_URL=https://github.com/ryanoasis/nerd-fonts/releases/download/$FONT_VERSION/NerdFontsSymbolsOnly.tar.xz
 FONT_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/NerdFontsSymbolsOnly"
 
 usage() {
@@ -289,8 +295,16 @@ else
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT
     curl -fsSL -o "$tmp/font.tar.xz" "$FONT_URL"
+    echo "$FONT_SHA256  $tmp/font.tar.xz" | sha256sum -c --quiet - ||
+      die "the font download doesn't match its checksum; nothing was installed."
+    # Unpack into the temporary folder, then copy only the font files and
+    # the license: nothing in the archive can land anywhere else.
+    mkdir "$tmp/font"
+    tar -xJf "$tmp/font.tar.xz" -C "$tmp/font" --no-same-owner --no-same-permissions \
+      --wildcards '*.ttf' LICENSE
     mkdir -p "$FONT_DIR"
-    tar -xJf "$tmp/font.tar.xz" -C "$FONT_DIR"
+    find "$tmp/font" -maxdepth 1 -type f \( -name '*.ttf' -o -name LICENSE \) \
+      -exec install -m644 {} "$FONT_DIR/" \;
     fc-cache -f "$FONT_DIR" >/dev/null
   fi
 
