@@ -4,7 +4,7 @@
 
 use super::doc::{Rgba, Tool};
 use super::state::{Editor, SIZE_MAX, SIZE_MIN};
-use gtk::{gdk, prelude::*};
+use gtk::{gdk, glib, prelude::*};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -235,9 +235,34 @@ impl Toolbar {
         pin.add_css_class("suggested-action");
         bar.append(&pin);
 
+        // The whole bar when there's room; on a narrow screen it scrolls
+        // sideways (wheel or drag) instead of holding the window wide.
+        let scroller = gtk::ScrolledWindow::builder()
+            .hscrollbar_policy(gtk::PolicyType::Automatic)
+            .vscrollbar_policy(gtk::PolicyType::Never)
+            .propagate_natural_width(true)
+            .child(&bar)
+            .build();
+        // A mouse wheel only scrolls up and down; turn that into sideways.
+        let wheel = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::VERTICAL);
+        {
+            let scroller = scroller.clone();
+            wheel.connect_scroll(move |_, _, dy| {
+                let adj = scroller.hadjustment();
+                if adj.upper() - adj.page_size() <= adj.lower() || dy == 0.0 {
+                    return glib::Propagation::Proceed;
+                }
+                adj.set_value(adj.value() + dy * 60.0);
+                glib::Propagation::Stop
+            });
+        }
+        // Ahead of the buttons, so the size box doesn't take the wheel as
+        // it slides under the pointer.
+        wheel.set_propagation_phase(gtk::PropagationPhase::Capture);
+        scroller.add_controller(wheel);
         let widget = gtk::Box::new(gtk::Orientation::Vertical, 0);
         widget.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
-        widget.append(&bar);
+        widget.append(&scroller);
 
         let bar = Toolbar {
             widget,

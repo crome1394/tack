@@ -54,6 +54,10 @@ All notable changes to Tack. The format follows
 - Needs Rust 1.93 or newer and, where packaged, gtk4-layer-shell.
 
 ### Fixed
+- Editor: the bar scrolls sideways when the window is too narrow for it,
+  so the window fits screens under about 1150 pixels wide instead of
+  running past the edge. It opens wide enough for the whole bar when the
+  screen allows, COSMIC included.
 - Editor: sized for the smallest monitor, and no crash on a screen
   narrower than 1200 pixels.
 - `tack capture screen` took the first monitor outside Hyprland. With

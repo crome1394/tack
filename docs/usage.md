@@ -192,6 +192,7 @@ tack --filename "$f" --output-filename "$f" \
 | Ctrl+plus, Ctrl+minus, Ctrl+0, Ctrl+1 | Zoom in, out, fit, 1:1 |
 | Delete, Backspace | Delete the selected mark |
 | Tab | Hide or show the tool bar |
+| Scroll over the bar | Scroll it sideways, when the window is too narrow to show it all |
 | Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y | Undo, redo |
 | Ctrl+C, Ctrl+S, Ctrl+Shift+S, Ctrl+P | Copy, save, save as, pin |
 | Enter / Esc | Copy / close (both configurable) |

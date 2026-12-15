@@ -92,12 +92,12 @@ fn header(window: &gtk::ApplicationWindow, on_settings: impl Fn() + 'static) -> 
     handle
 }
 
-/// Narrowest window that shows the whole bar.
-const BAR_MIN_WIDTH: i32 = 1080;
-
-fn window_size(editor: &Editor) -> (i32, i32) {
+/// The window's size, and the least width it may be dragged to. `bar` is
+/// the width that shows the whole bar: the window opens at least that wide
+/// when the screen allows; on a narrower screen the bar scrolls sideways.
+fn window_size(editor: &Editor, bar: i32) -> ((i32, i32), i32) {
     if let Some(size) = editor.settings.resize {
-        return size;
+        return (size, size.0.min(bar));
     }
     // Room for the image at 1:1, plus the header and the bar.
     let (iw, ih) = (editor.doc.width as i32 + 24, editor.doc.height as i32 + 98);
@@ -116,13 +116,14 @@ fn window_size(editor: &Editor) -> (i32, i32) {
             (g.height() as f64 * 0.9) as i32,
         )
     });
-    fit(iw, ih, sw, sh)
+    let size = fit(iw, ih, bar, sw, sh);
+    (size, size.0.min(bar))
 }
 
 /// The size for content `iw`×`ih` on a screen area `sw`×`sh`: at least
-/// the bar's width and 400 high, unless the screen is smaller still.
-fn fit(iw: i32, ih: i32, sw: i32, sh: i32) -> (i32, i32) {
-    (iw.max(BAR_MIN_WIDTH).min(sw), ih.max(400).min(sh))
+/// `bar` wide and 400 high, unless the screen is smaller still.
+fn fit(iw: i32, ih: i32, bar: i32, sw: i32, sh: i32) -> (i32, i32) {
+    (iw.max(bar).min(sw), ih.max(400).min(sh))
 }
 
 fn build(app: &gtk::Application, editor: Editor) {
@@ -132,8 +133,6 @@ fn build(app: &gtk::Application, editor: Editor) {
         .decorated(editor.settings.decorated)
         .build();
     window.add_css_class("tack-editor");
-    let (w, h) = window_size(&editor);
-    window.set_default_size(w, h);
 
     let canvas = gtk::DrawingArea::new();
     canvas.set_hexpand(true);
@@ -216,6 +215,13 @@ fn build(app: &gtk::Application, editor: Editor) {
     syncing.set(false);
     bar.widget.set_visible(!hide_bars);
     *bar_slot.borrow_mut() = Some(bar.clone());
+
+    let (_, bar_width, _, _) = bar.widget.measure(gtk::Orientation::Horizontal, -1);
+    let ((w, h), least) = window_size(&editor.borrow(), bar_width);
+    window.set_default_size(w, h);
+    // A least width too: some desktops (COSMIC) open a window at a size of
+    // their own unless it has one, which would hide half the bar.
+    window.set_size_request(least, -1);
 
     {
         let editor = editor.clone();
@@ -696,9 +702,9 @@ mod tests {
 
     #[test]
     fn the_window_fits_small_screens() {
-        assert_eq!(fit(500, 300, 1728, 972), (BAR_MIN_WIDTH, 400));
-        assert_eq!(fit(3000, 2000, 1728, 972), (1728, 972));
+        assert_eq!(fit(500, 300, 1130, 1728, 972), (1130, 400));
+        assert_eq!(fit(3000, 2000, 1130, 1728, 972), (1728, 972));
         // A screen narrower than the bar: the screen wins, no panic.
-        assert_eq!(fit(500, 300, 921, 691), (921, 400));
+        assert_eq!(fit(500, 300, 1130, 921, 691), (921, 400));
     }
 }
