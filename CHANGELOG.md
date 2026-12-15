@@ -54,6 +54,8 @@ All notable changes to Tack. The format follows
 - Needs Rust 1.93 or newer and, where packaged, gtk4-layer-shell.
 
 ### Fixed
+- Editor: sized for the smallest monitor, and no crash on a screen
+  narrower than 1200 pixels.
 - `tack capture screen` took the first monitor outside Hyprland. With
   several monitors it now selects the one under the pointer; click to
   capture it.

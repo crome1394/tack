@@ -101,17 +101,28 @@ fn window_size(editor: &Editor) -> (i32, i32) {
     }
     // Room for the image at 1:1, plus the header and the bar.
     let (iw, ih) = (editor.doc.width as i32 + 24, editor.doc.height as i32 + 98);
-    let monitor = gdk::Display::default()
-        .and_then(|d| d.monitors().item(0))
-        .and_then(|m| m.downcast::<gdk::Monitor>().ok())
-        .map(|m| m.geometry());
-    match monitor {
-        Some(g) => (
-            iw.clamp(BAR_MIN_WIDTH, (g.width() as f64 * 0.9) as i32),
-            ih.clamp(400, (g.height() as f64 * 0.9) as i32),
-        ),
-        None => (iw.clamp(BAR_MIN_WIDTH, 1600), ih.clamp(400, 1000)),
-    }
+    // A new window can't know which monitor it opens on, so fit the
+    // smallest: never larger than any screen.
+    let smallest = gdk::Display::default().and_then(|d| {
+        let list = d.monitors();
+        (0..list.n_items())
+            .filter_map(|i| list.item(i)?.downcast::<gdk::Monitor>().ok())
+            .map(|m| m.geometry())
+            .min_by_key(|g| g.width() * g.height())
+    });
+    let (sw, sh) = smallest.map_or((1600, 1000), |g| {
+        (
+            (g.width() as f64 * 0.9) as i32,
+            (g.height() as f64 * 0.9) as i32,
+        )
+    });
+    fit(iw, ih, sw, sh)
+}
+
+/// The size for content `iw`×`ih` on a screen area `sw`×`sh`: at least
+/// the bar's width and 400 high, unless the screen is smaller still.
+fn fit(iw: i32, ih: i32, sw: i32, sh: i32) -> (i32, i32) {
+    (iw.max(BAR_MIN_WIDTH).min(sw), ih.max(400).min(sh))
 }
 
 fn build(app: &gtk::Application, editor: Editor) {
@@ -677,4 +688,17 @@ fn on_key(
         }
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_window_fits_small_screens() {
+        assert_eq!(fit(500, 300, 1728, 972), (BAR_MIN_WIDTH, 400));
+        assert_eq!(fit(3000, 2000, 1728, 972), (1728, 972));
+        // A screen narrower than the bar: the screen wins, no panic.
+        assert_eq!(fit(500, 300, 921, 691), (921, 400));
+    }
 }
