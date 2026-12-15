@@ -551,7 +551,7 @@ fn set_cursor(ui: &ScreenUi, name: &str) {
 fn cursor_for(grab: Grab) -> &'static str {
     match grab {
         Grab::New => "crosshair",
-        Grab::Move => "move",
+        Grab::Move => "all-scroll",
         Grab::Resize {
             left,
             right,

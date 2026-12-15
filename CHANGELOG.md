@@ -54,6 +54,8 @@ All notable changes to Tack. The format follows
 - Needs Rust 1.93 or newer and, where packaged, gtk4-layer-shell.
 
 ### Fixed
+- Capture: moving the region shows a four-way arrow; it showed a plain
+  arrow in most cursor themes.
 - Editor: the pointer shows what a drag will do: a crosshair for the
   drawing tools and crop, a text cursor for Text, a four-way arrow over a
   mark with Select, and a hand while Space is held to pan.
