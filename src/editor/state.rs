@@ -272,6 +272,31 @@ impl Editor {
         })
     }
 
+    /// The pointer's cursor name at screen point `sx`,`sy`: a hand while
+    /// panning (Space), a crosshair for the drawing tools and crop, a text
+    /// cursor for Text, and with Select a four-way arrow over a mark.
+    /// ("move" is the drag-and-drop cursor in most themes, a plain arrow.)
+    pub fn cursor_at(&self, sx: f64, sy: f64, space: bool) -> &'static str {
+        if matches!(self.drag, Drag::Panning { .. }) {
+            return "grabbing";
+        }
+        if space {
+            return "grab";
+        }
+        if self.ring.is_some() {
+            return "default";
+        }
+        match self.tool {
+            Tool::Select => {
+                let over = matches!(self.drag, Drag::Moving { .. })
+                    || self.item_at(self.view.to_image(sx, sy)).is_some();
+                if over { "all-scroll" } else { "default" }
+            }
+            Tool::Text => "text",
+            _ => "crosshair",
+        }
+    }
+
     /// The topmost annotation under `p`.
     fn item_at(&self, p: Pt) -> Option<usize> {
         let tol = 4.0 / self.view.zoom;
@@ -708,6 +733,23 @@ mod tests {
         e.release(80.0, 50.0, false);
         assert_eq!(e.doc.items.len(), 1);
         assert!(e.doc.can_undo());
+    }
+
+    #[test]
+    fn the_cursor_follows_the_tool() {
+        let mut e = editor();
+        e.set_tool(Tool::Arrow);
+        assert_eq!(e.cursor_at(50.0, 50.0, false), "crosshair");
+        assert_eq!(e.cursor_at(50.0, 50.0, true), "grab");
+        e.press(10.0, 10.0);
+        e.release(60.0, 10.0, false);
+        e.set_tool(Tool::Select);
+        assert_eq!(e.cursor_at(35.0, 10.0, false), "all-scroll");
+        assert_eq!(e.cursor_at(35.0, 80.0, false), "default");
+        e.set_tool(Tool::Text);
+        assert_eq!(e.cursor_at(35.0, 80.0, false), "text");
+        e.set_tool(Tool::Crop);
+        assert_eq!(e.cursor_at(35.0, 80.0, false), "crosshair");
     }
 
     #[test]

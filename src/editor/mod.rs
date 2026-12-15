@@ -92,6 +92,13 @@ fn header(window: &gtk::ApplicationWindow, on_settings: impl Fn() + 'static) -> 
     handle
 }
 
+/// Sets the canvas cursor, skipping the call when it hasn't changed.
+fn set_cursor(canvas: &gtk::DrawingArea, name: &str) {
+    if canvas.cursor().and_then(|c| c.name()).as_deref() != Some(name) {
+        canvas.set_cursor_from_name(Some(name));
+    }
+}
+
 /// The window's size, and the least width it may be dragged to. `bar` is
 /// the width that shows the whole bar: the window opens at least that wide
 /// when the screen allows; on a narrower screen the bar scrolls sideways.
@@ -154,6 +161,8 @@ fn build(app: &gtk::Application, editor: Editor) {
     let bar_slot: Rc<RefCell<Option<Rc<Toolbar>>>> = Rc::new(RefCell::new(None));
     let last_copied = Rc::new(Cell::new(0u64));
 
+    let pointer = Rc::new(Cell::new((0.0f64, 0.0f64)));
+    let space_held = Rc::new(Cell::new(false));
     let refresh: Rc<dyn Fn()> = {
         let (editor, canvas, bar_slot, syncing, ctx, last_copied) = (
             editor.clone(),
@@ -163,8 +172,12 @@ fn build(app: &gtk::Application, editor: Editor) {
             ctx.clone(),
             last_copied.clone(),
         );
+        let (pointer, space_held) = (pointer.clone(), space_held.clone());
         Rc::new(move || {
             canvas.queue_draw();
+            let (x, y) = pointer.get();
+            let cursor = editor.borrow().cursor_at(x, y, space_held.get());
+            set_cursor(&canvas, cursor);
             if let Some(bar) = bar_slot.borrow().as_ref() {
                 syncing.set(true);
                 bar.sync(&editor.borrow());
@@ -243,8 +256,6 @@ fn build(app: &gtk::Application, editor: Editor) {
         });
     }
 
-    let pointer = Rc::new(Cell::new((0.0f64, 0.0f64)));
-    let space_held = Rc::new(Cell::new(false));
     connect_pointer(&canvas, &editor, &ctx, &refresh, &pointer, &space_held);
     connect_keys(&window, &canvas, &editor, &ctx, &refresh, &bar, &space_held);
 
@@ -504,6 +515,7 @@ fn connect_pointer(
     let motion = gtk::EventControllerMotion::new();
     {
         let (pointer, editor, refresh) = (pointer.clone(), editor.clone(), refresh.clone());
+        let (space_held, canvas) = (space_held.clone(), canvas.clone());
         motion.connect_motion(move |_, x, y| {
             pointer.set((x, y));
             let changed = editor
@@ -513,6 +525,9 @@ fn connect_pointer(
                 .is_some_and(|r| r.sticky && r.set_hover(x, y));
             if changed {
                 refresh();
+            } else {
+                let cursor = editor.borrow().cursor_at(x, y, space_held.get());
+                set_cursor(&canvas, cursor);
             }
         });
     }
@@ -581,10 +596,11 @@ fn connect_keys(
         });
     }
     {
-        let space_held = space_held.clone();
+        let (space_held, refresh) = (space_held.clone(), refresh.clone());
         keys.connect_key_released(move |_, key, _, _| {
             if key == gdk::Key::space {
                 space_held.set(false);
+                refresh();
             }
         });
     }
