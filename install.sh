@@ -100,6 +100,7 @@ install_prebuilt() {
     "${SUDO[@]}" chmod 644 "$apps/$f.desktop"
   done
   "${SUDO[@]}" install -m644 "data/$APP_ID.svg" "$icons/$APP_ID.svg"
+  "${SUDO[@]}" install -Dm755 scripts/keybinds.sh "$PREFIX/share/tack/keybinds.sh"
   update-desktop-database "$apps" 2>/dev/null || true
   gtk-update-icon-cache -qtf "$PREFIX/share/icons/hicolor" 2>/dev/null || true
 }
@@ -110,6 +111,7 @@ if ((UNINSTALL)); then
     "${SUDO[@]}" rm -f "$PREFIX/bin/tack" "$PREFIX/share/applications/$APP_ID.desktop" \
       "$PREFIX/share/applications/$APP_ID.Settings.desktop" \
       "$PREFIX/share/icons/hicolor/scalable/apps/$APP_ID.svg"
+    "${SUDO[@]}" rm -rf "$PREFIX/share/tack"
     update-desktop-database "$PREFIX/share/applications" 2>/dev/null || true
   else
     "${SUDO[@]}" make uninstall PREFIX="$PREFIX"

@@ -15,6 +15,7 @@ mod config;
 mod config_cmd;
 mod editor;
 mod image_io;
+mod keys;
 mod notify;
 mod pin;
 mod runtime;
@@ -31,6 +32,7 @@ fn main() -> ExitCode {
         Some(cli::Command::Ocr { mode }) => capture::run(&cli, mode, cli::CaptureAction::Text),
         Some(cli::Command::Toast { ref file }) => capture::toast(file),
         Some(cli::Command::Doctor) => capture::doctor::run(&cli),
+        Some(cli::Command::Keys { action }) => keys::run(action),
         Some(cli::Command::Settings { ref page }) => settings::run(&cli, page),
         Some(cli::Command::Config { ref action }) => match action {
             cli::ConfigAction::Get => config_cmd::get(&cli),

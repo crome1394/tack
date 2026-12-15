@@ -14,7 +14,7 @@ Goals, in priority order:
 
 ## Layout
 - `src/main.rs`: picks the editor, capture, OCR, pins, or a helper
-  (`settings`, `doctor`, `config`, `toast`) from the command line.
+  (`settings`, `doctor`, `config`, `keys`, `toast`) from the command line.
 - `src/cli.rs`: flags (satty-compatible) and the subcommands.
 - `src/config.rs`: `~/.config/tack/config.toml`, merged under the flags.
 - `src/editor/`: the editor. `doc.rs` holds the image, annotations, and undo

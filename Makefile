@@ -47,6 +47,7 @@ install: $(BIN)
 	sed 's|@BINDIR@|$(BINDIR)|' data/$(APP_ID).Settings.desktop.in > "$(APPS)/$(APP_ID).Settings.desktop"
 	chmod 644 "$(APPS)/$(APP_ID).desktop" "$(APPS)/$(APP_ID).Settings.desktop"
 	install -Dm644 data/$(APP_ID).svg "$(ICONS)/$(APP_ID).svg"
+	install -Dm755 scripts/keybinds.sh "$(DESTDIR)$(DATADIR)/tack/keybinds.sh"
 	@if [ -z "$(DESTDIR)" ]; then \
 		update-desktop-database "$(APPS)" 2>/dev/null || true; \
 		gtk-update-icon-cache -qtf "$(DESTDIR)$(DATADIR)/icons/hicolor" 2>/dev/null || true; \
@@ -55,6 +56,7 @@ install: $(BIN)
 
 uninstall:
 	rm -f "$(DESTDIR)$(BINDIR)/tack" "$(APPS)/$(APP_ID).desktop" "$(APPS)/$(APP_ID).Settings.desktop" "$(ICONS)/$(APP_ID).svg"
+	rm -rf "$(DESTDIR)$(DATADIR)/tack"
 	@if [ -z "$(DESTDIR)" ]; then update-desktop-database "$(APPS)" 2>/dev/null || true; fi
 
 check:

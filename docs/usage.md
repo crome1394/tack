@@ -4,6 +4,7 @@
 tack capture                           # select a region, adjust it, Enter
 tack ocr                               # read a region's text and copy it
 tack doctor                            # what capture can use on this desktop
+tack keys                              # the capture keys, and how to bind them
 tack shot.png                          # edit
 tack pin shot.png                      # pin to the screen
 ```

@@ -172,6 +172,12 @@ pub enum Command {
     },
     /// Check what capture and OCR can use here (after a system update, say)
     Doctor,
+    /// The capture keys (Print and friends): show them for this desktop, or
+    /// add them to COSMIC's shortcuts and take them out again
+    Keys {
+        #[arg(value_enum, default_value = "show")]
+        action: KeysAction,
+    },
     /// The "Screenshot saved" toast for a file (used by capture)
     #[command(hide = true)]
     Toast { file: PathBuf },
@@ -184,6 +190,16 @@ pub enum Command {
         #[arg(long, value_parser = parse_point)]
         at: Option<(i32, i32)>,
     },
+}
+
+#[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KeysAction {
+    /// The keys, and how to bind them here
+    Show,
+    /// Add them to COSMIC's custom shortcuts
+    Add,
+    /// Take them out of COSMIC's shortcuts
+    Remove,
 }
 
 #[derive(Subcommand, Debug)]

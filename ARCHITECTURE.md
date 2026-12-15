@@ -3,7 +3,7 @@
 Tack is one Rust binary. The command picks what it does: the **editor**
 (`tack -f shot.png`), **capture** (`tack capture`, `tack ocr`), the **pin
 service** (`tack pin shot.png`), and small helpers (`tack settings`,
-`tack doctor`, `tack config`, and `tack toast`, which capture starts).
+`tack doctor`, `tack config`, `tack keys`, and `tack toast`, which capture starts).
 They use GTK4 and cairo. Nothing runs in the background when no editor,
 capture, or pin is open.
 
@@ -32,13 +32,14 @@ The editor's Pin action and capture's Pin both save a PNG to
 | Module | Job |
 |---|---|
 | `main.rs` | Picks the editor, capture, OCR, pins, or a helper from the command line. |
-| `cli.rs` | Satty-compatible flags and the subcommands (`capture`, `ocr`, `pin`, `settings`, `doctor`, `config`, `toast`). |
+| `cli.rs` | Satty-compatible flags and the subcommands (`capture`, `ocr`, `pin`, `settings`, `doctor`, `config`, `keys`, `toast`). |
 | `config.rs` | Reads `~/.config/tack/config.toml` and merges it under the flags into `Settings`. Writes the settings window's keys back. |
 | `image_io.rs` | Loads images through gdk-pixbuf; encodes and writes them atomically (temp file, then rename). |
 | `clipboard.rs` | Copies images and text: the configured command, else `wl-copy`, else GTK's clipboard. |
 | `notify.rs` | Desktop notifications, when `notify-send` is installed. |
 | `runtime.rs` | The private folder pinned images live in while they are on screen. |
 | `capture/doctor.rs` | `tack doctor`: checks the overlay, grab (capture protocol, grim, portal), clipboard, toasts, OCR, config, and keys. |
+| `keys.rs` | `tack keys`: shows the capture keys for the desktop, or adds them to COSMIC's shortcuts, through `keybinds.sh` (installed in `PREFIX/share/tack`). |
 | `config_cmd.rs` | `tack config get` (JSON) and `set KEY VALUE…`: checked, written with `config::set_keys`. |
 | `capture/mod.rs` | `tack capture`: grab, overlay, then save, copy, pin, or edit. The toast runs as `tack toast FILE`. |
 | `capture/grab.rs` | One still image of the desktop: `wlcopy.rs`, else `grim -t ppm`, else the screenshot portal. Crops regions at full resolution. |
